@@ -1,0 +1,955 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Management - Palakkad Waste Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .admin-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .admin-header {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .admin-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .admin-title i {
+            font-size: 42px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .admin-title h1 {
+            font-size: 32px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 0;
+        }
+
+        .admin-title p {
+            color: #666;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .logout-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 12px 30px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .logout-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.6);
+            color: white;
+        }
+
+        /* Tab Navigation */
+        .tab-navigation {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            flex: 1;
+            min-width: 180px;
+            padding: 18px 25px;
+            border: none;
+            background: transparent;
+            color: #666;
+            font-weight: 600;
+            font-size: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .tab-btn i {
+            font-size: 20px;
+        }
+
+        .tab-btn:hover {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Content Cards */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .content-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+        }
+
+        .card-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-title i {
+            font-size: 28px;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .form-control, .form-select {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 12px 18px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+            outline: none;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        /* Buttons */
+        .btn-primary-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 14px 35px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-success-custom {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 14px 35px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(17, 153, 142, 0.4);
+        }
+
+        .btn-success-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(17, 153, 142, 0.6);
+        }
+
+        /* Data Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 10px;
+            margin-top: 20px;
+        }
+
+        .data-table thead th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .data-table thead th:first-child {
+            border-radius: 10px 0 0 10px;
+        }
+
+        .data-table thead th:last-child {
+            border-radius: 0 10px 10px 0;
+        }
+
+        .data-table tbody tr {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .data-table tbody tr:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.2);
+        }
+
+        .data-table tbody td {
+            padding: 18px 15px;
+            border: none;
+        }
+
+        .data-table tbody tr td:first-child {
+            border-radius: 10px 0 0 10px;
+        }
+
+        .data-table tbody tr td:last-child {
+            border-radius: 0 10px 10px 0;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-edit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-edit:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-delete {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-delete:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        /* Badge Styles */
+        .badge-status {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-active {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .badge-assigned {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .badge-completed {
+            background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%);
+            color: white;
+        }
+
+        /* Alert Messages */
+        .alert-custom {
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, rgba(17, 153, 142, 0.1) 0%, rgba(56, 239, 125, 0.1) 100%);
+            border-left: 4px solid #11998e;
+            color: #11998e;
+        }
+
+        .alert-danger {
+            background: linear-gradient(135deg, rgba(240, 147, 251, 0.1) 0%, rgba(245, 87, 108, 0.1) 100%);
+            border-left: 4px solid #f5576c;
+            color: #f5576c;
+        }
+
+        /* Search Box */
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 14px 50px 14px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 15px;
+        }
+
+        .search-box i {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 18px;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: white;
+        }
+
+        .stat-icon.purple {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .stat-icon.green {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .stat-icon.blue {
+            background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%);
+        }
+
+        .stat-icon.pink {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .stat-content h3 {
+            font-size: 32px;
+            font-weight: 800;
+            color: #333;
+            margin: 0;
+        }
+
+        .stat-content p {
+            font-size: 14px;
+            color: #666;
+            margin: 0;
+            font-weight: 500;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .admin-header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+
+            .tab-btn {
+                min-width: 150px;
+                padding: 14px 15px;
+                font-size: 13px;
+            }
+
+            .content-card {
+                padding: 20px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Header -->
+        <div class="admin-header">
+            <div class="admin-title">
+                <i class="fas fa-user-shield"></i>
+                <div>
+                    <h1>Admin Management</h1>
+                    <p>Palakkad Waste Management System</p>
+                </div>
+            </div>
+            <a href="{% url 'index' %}" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i> Back to Home
+            </a>
+        </div>
+
+        <!-- Stats Dashboard -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon purple">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ total_employees }}</h3>
+                    <p>Total Employees</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">
+                    <i class="fas fa-tasks"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ total_works }}</h3>
+                    <p>Active Works</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon blue">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ total_officials }}</h3>
+                    <p>Officials</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon pink">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ total_clusters }}</h3>
+                    <p>Clusters</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="tab-navigation">
+            <button class="tab-btn active" onclick="openTab(event, 'addEmployee')">
+                <i class="fas fa-user-plus"></i> Add Employee
+            </button>
+            <button class="tab-btn" onclick="openTab(event, 'addMasterWork')">
+                <i class="fas fa-plus-circle"></i> Add New Work
+            </button>
+            <button class="tab-btn" onclick="openTab(event, 'viewEmployees')">
+                <i class="fas fa-users"></i> View Employees
+            </button>
+            <button class="tab-btn" onclick="openTab(event, 'viewWorks')">
+                <i class="fas fa-clipboard-list"></i> View Jobs
+            </button>
+        </div>
+
+        <!-- Messages -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert-custom alert-{{ message.tags }}">
+                    <i class="fas fa-{% if message.tags == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Tab: Add Employee -->
+        <div id="addEmployee" class="tab-content active">
+            <div class="content-card">
+                <h2 class="card-title">
+                    <i class="fas fa-user-plus"></i>
+                    Add New Employee
+                </h2>
+                <form method="POST" action="{% url 'admin_add_employee' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Username *</label>
+                            <input type="text" name="username" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Password *</label>
+                            <input type="password" name="password" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">First Name *</label>
+                            <input type="text" name="first_name" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Last Name *</label>
+                            <input type="text" name="last_name" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" name="email" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Phone</label>
+                            <input type="text" name="phone" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Department</label>
+                            <input type="text" name="department" class="form-control" placeholder="e.g., Waste Collection">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Assigned Cluster</label>
+                            <select name="cluster" class="form-select">
+                                <option value="">-- Select Cluster --</option>
+                                {% for cluster in clusters %}
+                                    <option value="{{ cluster.id }}">{{ cluster.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Reporting Official</label>
+                            <select name="official" class="form-select">
+                                <option value="">-- Select Official --</option>
+                                {% for official in officials %}
+                                    <option value="{{ official.user.id }}">{{ official.user.get_full_name }} ({{ official.designation }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Profile Image</label>
+                            <input type="file" name="image" class="form-control" accept="image/*">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Address</label>
+                        <textarea name="address" class="form-control" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary-custom">
+                        <i class="fas fa-user-plus"></i> Create Employee
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- REMOVED OLD DAILY SCHEDULE TAB -->
+
+
+        <div id="addMasterWork" class="tab-content">
+            <div class="content-card">
+                <h2 class="card-title">
+                    <i class="fas fa-plus-circle"></i>
+                    Add New Master Work Location
+                </h2>
+                <p class="text-muted small mb-4">Adding a location here makes it available for the Auto-Assignment system to pick up in future days.</p>
+                
+                <form method="POST" action="{% url 'admin_add_landmark' %}">
+                    {% csrf_token %}
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Location/Work Name *</label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g., Gandhi Park Sweeping" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Assigned Cluster *</label>
+                            <select name="cluster" class="form-select" required>
+                                <option value="">-- Select Cluster --</option>
+                                {% for cluster in clusters %}
+                                    <option value="{{ cluster.id }}">{{ cluster.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Latitude (y) *</label>
+                            <input type="number" step="any" name="latitude" class="form-control" placeholder="e.g., 10.7867" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Longitude (x) *</label>
+                            <input type="number" step="any" name="longitude" class="form-control" placeholder="e.g., 76.6548" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Category</label>
+                            <select name="category" class="form-select">
+                                <option value="General Work">General Work</option>
+                                <option value="Road Sweeping">Road Sweeping</option>
+                                <option value="Drain Cleaning">Drain Cleaning</option>
+                                <option value="Waste Collection">Waste Collection</option>
+                                <option value="Park/Public Space">Park/Public Space</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary-custom" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                        <i class="fas fa-save"></i> Save to Master List
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tab: View Employees -->
+        <div id="viewEmployees" class="tab-content">
+            <div class="content-card">
+                <h2 class="card-title">
+                    <i class="fas fa-users"></i>
+                    All Employees
+                </h2>
+                <div class="search-box">
+                    <input type="text" id="searchEmployee" placeholder="Search employees by name, department, cluster..." onkeyup="filterTable('employeeTable', 'searchEmployee')">
+                    <i class="fas fa-search"></i>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="data-table" id="employeeTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Username</th>
+                                <th>Department</th>
+                                <th>Cluster</th>
+                                <th>Official</th>
+                                <th>Phone</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for employee in employees %}
+                            <tr>
+                                <td><strong>#{{ employee.id }}</strong></td>
+                                <td>{{ employee.user.get_full_name }}</td>
+                                <td>{{ employee.user.username }}</td>
+                                <td>{{ employee.department|default:"N/A" }}</td>
+                                <td>{{ employee.assigned_cluster.name|default:"Not Assigned" }}</td>
+                                <td>
+                                    {% if employee.official %}
+                                        {{ employee.official.get_full_name }}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                                <td>{{ employee.phone|default:"N/A" }}</td>
+                                <td>
+                                    <div class="action-btns">
+                                        <button class="btn-edit" onclick="editEmployee({{ employee.id }})">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </button>
+                                        <button class="btn-delete" onclick="deleteEmployee({{ employee.id }}, '{{ employee.user.get_full_name }}')">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" style="text-align: center; color: #999;">No employees found</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: View Works -->
+        <div id="viewWorks" class="tab-content">
+            <div class="content-card">
+                <h2 class="card-title">
+                    <i class="fas fa-clipboard-list"></i>
+                    All Work Assignments
+                </h2>
+                <div class="search-box">
+                    <input type="text" id="searchWork" placeholder="Search works by employee, cluster, status..." onkeyup="filterTable('workTable', 'searchWork')">
+                    <i class="fas fa-search"></i>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="data-table" id="workTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Date</th>
+                                <th>Employee</th>
+                                <th>Cluster</th>
+                                <th>Landmark</th>
+                                <th>Task Type</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for work in works %}
+                            <tr>
+                                <td><strong>#{{ work.id }}</strong></td>
+                                <td>{{ work.date }}</td>
+                                <td>{{ work.employee.user.get_full_name }}</td>
+                                <td>{{ work.cluster.name|default:"N/A" }}</td>
+                                <td>
+                                    {% if work.landmark %}
+                                        {{ work.landmark.name }} ({{ work.landmark.gid }})
+                                    {% else %}
+                                        <em>Standby</em>
+                                    {% endif %}
+                                </td>
+                                <td>{{ work.task_type|title }}</td>
+                                <td>
+                                    <span class="badge-status {% if work.priority == 'high' %}badge-active{% elif work.priority == 'medium' %}badge-assigned{% else %}badge-completed{% endif %}">
+                                        {{ work.priority|upper }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge-status {% if work.status == 'ASSIGNED' %}badge-assigned{% elif work.status == 'COMPLETED' %}badge-completed{% else %}badge-active{% endif %}">
+                                        {{ work.status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="action-btns">
+                                        <button class="btn-edit" onclick="editWork({{ work.id }})">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </button>
+                                        <button class="btn-delete" onclick="deleteWork({{ work.id }}, '{{ work.employee.user.get_full_name }}')">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="9" style="text-align: center; color: #999;">No work assignments found</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Tab Switching
+        function openTab(evt, tabName) {
+            const contents = document.querySelectorAll('.tab-content');
+            const buttons = document.querySelectorAll('.tab-btn');
+            
+            contents.forEach(content => content.classList.remove('active'));
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            if (evt) {
+                evt.currentTarget.classList.add('active');
+            }
+        }
+
+        // Table Search/Filter
+        function filterTable(tableId, searchId) {
+            const input = document.getElementById(searchId);
+            const filter = input.value.toUpperCase();
+            const table = document.getElementById(tableId);
+            const tr = table.getElementsByTagName('tr');
+
+            for (let i = 1; i < tr.length; i++) {
+                let found = false;
+                const td = tr[i].getElementsByTagName('td');
+                
+                for (let j = 0; j < td.length; j++) {
+                    if (td[j]) {
+                        const txtValue = td[j].textContent || td[j].innerText;
+                        if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                
+                tr[i].style.display = found ? '' : 'none';
+            }
+        }
+
+        // Delete Employee
+        function deleteEmployee(id, name) {
+            if (confirm(`Are you sure you want to delete employee "${name}"?\n\nThis action cannot be undone!`)) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = "{% url 'admin_delete_employee' 0 %}".replace('0', id);
+                
+                const csrf = document.createElement('input');
+                csrf.type = 'hidden';
+                csrf.name = 'csrfmiddlewaretoken';
+                csrf.value = '{{ csrf_token }}';
+                form.appendChild(csrf);
+                
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+
+        // Delete Work
+        function deleteWork(id, employeeName) {
+            if (confirm(`Are you sure you want to delete work assignment #${id} for "${employeeName}"?\n\nThis action cannot be undone!`)) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = "{% url 'admin_delete_work' 0 %}".replace('0', id);
+                
+                const csrf = document.createElement('input');
+                csrf.type = 'hidden';
+                csrf.name = 'csrfmiddlewaretoken';
+                csrf.value = '{{ csrf_token }}';
+                form.appendChild(csrf);
+                
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+
+        // Edit functions (redirect to edit page)
+        function editEmployee(id) {
+            window.location.href = "{% url 'admin_edit_employee' 0 %}".replace('0', id);
+        }
+
+        function editWork(id) {
+            window.location.href = "{% url 'admin_edit_work' 0 %}".replace('0', id);
+        }
+
+        // Auto-hide alerts after 5 seconds
+        setTimeout(() => {
+            const alerts = document.querySelectorAll('.alert-custom');
+            alerts.forEach(alert => {
+                alert.style.transition = 'opacity 0.5s ease';
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 500);
+            });
+        }, 5000);
+    </script>
+</body>
+</html>

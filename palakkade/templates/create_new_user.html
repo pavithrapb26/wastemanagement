@@ -1,0 +1,41 @@
+<!-- <!DOCTYPE html>
+<html>
+<head>
+    <title>Create New User</title>
+</head>
+<body>
+    <h2>This is the Create New User Page</h2>
+</body>
+</html> -->
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create New User</title>
+    <style>
+        #user-options {
+            display: none;
+            margin-top: 20px;
+        }
+        button {
+            margin: 5px;
+        }
+    </style>
+    <script>
+        function showUserOptions() {
+            document.getElementById('user-options').style.display = 'block';
+        }
+    </script>
+</head>
+<body>
+    <h2>This is the Create New User Page</h2>
+
+    <!-- Button to reveal user type options -->
+    <button onclick="showUserOptions()">New User</button>
+
+    <!-- Hidden buttons shown after clicking "New User" -->
+    <div id="user-options">
+        <a href="{% url 'create_employee' %}"><button>Create Employee</button></a>
+        <a href="{% url 'create_official' %}"><button>Create Official</button></a>
+    </div>
+</body>
+</html>

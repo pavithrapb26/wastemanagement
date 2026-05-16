@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard - Palakkad Municipality</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', sans-serif;
+      background: url('https://cdn.pixabay.com/photo/2018/05/08/08/37/control-room-3381624_1280.jpg') no-repeat center center fixed;
+      background-size: cover;
+      color: #fff;
+      height: 100vh;
+      overflow: auto;
+    }
+
+    .overlay {
+      background-color: rgba(0, 0, 0, 0.6);
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 60px auto;
+      padding: 40px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #e8f5e9;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 36px;
+      color: #c8e6c9;
+      margin-bottom: 20px;
+    }
+
+    p.description {
+      font-size: 18px;
+      text-align: center;
+      margin-bottom: 30px;
+      line-height: 1.6;
+      color: #f1f8e9;
+    }
+
+    .features, .instructions {
+      margin: 20px 0;
+    }
+
+    .features h2, .instructions h2 {
+      font-size: 22px;
+      color: #a5d6a7;
+      margin-bottom: 10px;
+    }
+
+    ul {
+      list-style-type: disc;
+      padding-left: 20px;
+    }
+
+    ul li {
+      margin-bottom: 10px;
+    }
+
+    .buttons {
+      margin-top: 30px;
+      text-align: center;
+    }
+
+    .buttons a button {
+      background-color: #66bb6a;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-size: 16px;
+      border-radius: 8px;
+      margin: 10px;
+      cursor: pointer;
+      transition: 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .buttons a button:hover {
+      background-color: #388e3c;
+      transform: scale(1.05);
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 20px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+      .buttons a button {
+        width: 100%;
+        margin-bottom: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="overlay"></div>
+
+  <div class="container">
+    <h1>Welcome, Admin</h1>
+
+    <p class="description">
+      You are now accessing the administrative control panel of the <strong>Palakkad Municipality Waste Management System</strong>. 
+      This platform empowers you to oversee sanitation efforts, manage municipal staff, and respond to public needs effectively.
+    </p>
+
+    <div class="features">
+      <h2>Main Features:</h2>
+      <ul>
+        <li>Real-time staff and cleaning activity monitoring</li>
+        <li>Complaint and issue management from citizens</li>
+        <li>Report generation and data analysis tools</li>
+        <li>Staff registration and control over cleaning zones</li>
+      </ul>
+    </div>
+
+    <div class="instructions">
+      <h2>Admin Access Instructions:</h2>
+      <ul>
+        <li>Use the Admin Page to view the backend panel</li>
+        <li>Create or manage user accounts and staff roles</li>
+        <li>Monitor reports and system updates regularly</li>
+      </ul>
+    </div>
+
+
+    <div class="buttons">
+      <a href="/admin/"><button>Go to Admin Page</button></a>
+      {% comment %} <a href="{% url 'create_new_user' %}"><button>Create New User</button></a> {% endcomment %}
+    </div>
+  </div>
+
+</body>
+</html>
+

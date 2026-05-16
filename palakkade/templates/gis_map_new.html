@@ -1,0 +1,4549 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>GIS Dashboard - Officials Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body,
+    html {
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: #0a0e27;
+      overflow: hidden;
+    }
+
+    /* Main Dashboard Container */
+    .dashboard-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 6px;
+      gap: 6px;
+      background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+      animation: fadeIn 0.6s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    /* Header Section */
+    .header-bar {
+      background: linear-gradient(135deg, #e0f2fe 0%, #bfdbfe 100%);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 8px;
+      padding: 6px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.2),
+        0 0 0 1px rgba(59, 130, 246, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      animation: slideDown 0.5s ease-out;
+      min-height: 50px;
+    }
+
+    @keyframes slideDown {
+      from {
+        transform: translateY(-100%);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .municipality-logo {
+      width: 55px;
+      height: 55px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.2) 100%);
+      border: 2px solid rgba(59, 130, 246, 0.5);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+      animation: pulse 2s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        transform: scale(1);
+      }
+
+      50% {
+        transform: scale(1.05);
+      }
+    }
+
+    .municipality-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0751acff;
+      letter-spacing: 1px;
+      text-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+      white-space: nowrap;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      margin-left: auto;
+    }
+
+    .logout-btn {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+      padding: 6px 16px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .msg-btn {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+      padding: 6px 16px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-right: 10px;
+    }
+
+    .msg-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+    }
+
+    .logout-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+    }
+
+    /* Top Quick Actions Bar */
+    .quick-actions-bar {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      box-shadow: 0 4px 16px rgba(251, 191, 36, 0.2),
+        0 0 0 1px rgba(251, 191, 36, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      z-index: 1000;
+      position: relative;
+      animation: slideUp 0.6s ease-out 0.2s both;
+      min-height: 55px;
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(50px);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .btn-verify {
+        background: linear-gradient(135deg, #28a745, #218838) !important;
+        color: white !important;
+        border: none !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+        padding: 8px 15px !important;
+        transition: all 0.3s ease !important;
+        box-shadow: 0 4px 10px rgba(40, 167, 69, 0.2);
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .btn-verify:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(40, 167, 69, 0.3);
+    }
+
+    .btn-reject {
+        background: linear-gradient(135deg, #dc3545, #c82333) !important;
+        color: white !important;
+        border: none !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+        padding: 8px 15px !important;
+        transition: all 0.3s ease !important;
+        box-shadow: 0 4px 10px rgba(220, 53, 69, 0.2);
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .btn-reject:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(220, 53, 69, 0.3);
+    }
+
+
+    .quick-actions-bar::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .quick-actions-bar::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 2px;
+    }
+
+    .quick-actions-bar::-webkit-scrollbar-thumb {
+      background: rgba(59, 130, 246, 0.5);
+      border-radius: 2px;
+    }
+
+    /* Action Card Styles */
+    .action-card {
+      flex: 1;
+      min-width: 110px;
+      background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      border-radius: 8px;
+      padding: 4px 6px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      animation: cardFloat 0.8s ease-out both;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes cardFloat {
+      from {
+        transform: translateY(30px) scale(0.9);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .action-card:nth-child(1) {
+      animation-delay: 0.1s;
+      background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%); /* Lavender */
+      border-color: rgba(168, 85, 247, 0.3);
+    }
+
+    .action-card:nth-child(2) {
+      animation-delay: 0.15s;
+      background: linear-gradient(135deg, #fed7aa 0%, #fdba74 100%); /* Peach */
+      border-color: rgba(251, 146, 60, 0.3);
+    }
+
+    .action-card:nth-child(3) {
+      animation-delay: 0.2s;
+      background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); /* Mint */
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+
+    .action-card:nth-child(4) {
+      animation-delay: 0.25s;
+      background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%); /* Rose */
+      border-color: rgba(236, 72, 153, 0.3);
+    }
+
+    .action-card:nth-child(5) {
+      animation-delay: 0.3s;
+      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); /* Sky Blue */
+      border-color: rgba(59, 130, 246, 0.3);
+    }
+
+    .action-card:nth-child(6) {
+      animation-delay: 0.35s;
+      background: linear-gradient(135deg, #fef9c3 0%, #fef08a 100%); /* Lemon */
+      border-color: rgba(234, 179, 8, 0.3);
+    }
+
+    .action-card:nth-child(7) {
+      animation-delay: 0.4s;
+      background: linear-gradient(135deg, #ffe4e6 0%, #fecdd3 100%); /* Coral */
+      border-color: rgba(251, 113, 133, 0.3);
+    }
+
+    .action-card:nth-child(8) {
+      animation-delay: 0.45s;
+      background: linear-gradient(135deg, #cffafe 0%, #a5f3fc 100%); /* Aqua */
+      border-color: rgba(6, 182, 212, 0.3);
+    }
+
+    .action-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(135deg, transparent 0%, rgba(59, 130, 246, 0.1) 100%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .action-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(59, 130, 246, 0.5);
+      box-shadow: 0 8px 16px rgba(59, 130, 246, 0.2),
+        0 0 0 1px rgba(59, 130, 246, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .action-card:hover::before {
+      opacity: 1;
+    }
+
+    .action-card-icon {
+      font-size: 16px;
+      margin-bottom: 2px;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+    }
+
+    .action-card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 2px;
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .action-btn {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 9px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      border: 1px solid transparent;
+    }
+
+    .btn-yellow {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      color: #000;
+      box-shadow: 0 4px 12px rgba(251, 191, 36, 0.3);
+    }
+
+    .btn-yellow:hover {
+      box-shadow: 0 6px 20px rgba(251, 191, 36, 0.5);
+      transform: scale(1.05);
+    }
+
+    .btn-blue {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-blue:hover {
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+      transform: scale(1.05);
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+      color: white;
+      box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3);
+    }
+
+    .btn-cyan:hover {
+      box-shadow: 0 6px 20px rgba(6, 182, 212, 0.5);
+      transform: scale(1.05);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: white;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-green:hover {
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+      transform: scale(1.05);
+    }
+
+    .btn-gray {
+      background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+      color: white;
+      box-shadow: 0 4px 12px rgba(107, 114, 128, 0.3);
+    }
+
+    .btn-gray:hover {
+      box-shadow: 0 6px 20px rgba(107, 114, 128, 0.5);
+      transform: scale(1.05);
+    }
+
+    .btn-white {
+      background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+      color: #000;
+      box-shadow: 0 4px 12px rgba(243, 244, 246, 0.3);
+    }
+
+    .btn-white:hover {
+      box-shadow: 0 6px 20px rgba(243, 244, 246, 0.5);
+      transform: scale(1.05);
+    }
+
+    .btn-red {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-red:hover {
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
+      transform: scale(1.05);
+    }
+
+    /* Map Container */
+    .map-wrapper {
+      flex: 1;
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5),
+        0 0 0 1px rgba(59, 130, 246, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(59, 130, 246, 0.3);
+      animation: mapReveal 0.8s ease-out 0.4s both;
+    }
+
+    /* TODAY SUMMARY BAR STYLE - Enhanced Premium Design */
+    .today-summary-bar {
+      background: linear-gradient(135deg, 
+        #044016ff 0%, 
+        #a7f3d0 50%,
+        #d1fae5 100%);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 12px;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 24px;
+      animation: summarySlideIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both;
+      box-shadow: 
+        0 8px 24px rgba(16, 185, 129, 0.2), 
+        0 0 0 1px rgba(16, 185, 129, 0.3),
+        inset 0 1px 0 rgba(255,255,255,0.8),
+        inset 0 -1px 0 rgba(16, 185, 129, 0.2);
+      margin-bottom: 6px;
+      z-index: 900;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+    
+    .today-summary-bar::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.1), transparent);
+      animation: shimmer 3s infinite;
+    }
+    
+    @keyframes summarySlideIn {
+      from {
+        transform: translateY(-30px);
+        opacity: 0;
+        filter: blur(10px);
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+        filter: blur(0);
+      }
+    }
+    
+    @keyframes shimmer {
+      0% { left: -100%; }
+      100% { left: 200%; }
+    }
+    
+    .summary-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+      position: relative;
+      cursor: default;
+    }
+    
+    .summary-group:hover {
+      background: rgba(59, 130, 246, 0.08);
+      transform: translateY(-2px);
+    }
+    
+    .summary-main-label {
+      font-size: 16px;
+      font-weight: 900;
+      background:linear-gradient(135deg, #960505, #b51808);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding-right: 12px;
+      border-right: 3px solid rgba(16, 185, 129, 0.6);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    .s-label { 
+      font-size: 14px; 
+      font-weight: 700; 
+      color: #1f2937;
+    }
+    
+    .s-val { 
+      font-size: 13px; 
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    
+    .s-val:hover {
+      transform: scale(1.1);
+    }
+    
+    .s-sep { 
+      color: rgba(255,255,255,0.3); 
+      margin: 0 6px;
+      font-weight: 300;
+    }
+    
+    .c-green { 
+      color: #198609e8;
+      background: rgba(52, 211, 153, 0.1);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.2);
+    }
+    .c-red { 
+      color: #f87171;
+      background: rgba(248, 113, 113, 0.1);
+      box-shadow: 0 0 10px rgba(248, 113, 113, 0.2);
+    }
+    .c-blue { 
+      color: #60a5fa;
+      background: rgba(96, 165, 250, 0.1);
+      box-shadow: 0 0 10px rgba(96, 165, 250, 0.2);
+    }
+    .c-yellow { 
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.1);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.2);
+    }
+    .c-orange { 
+      color: #fb923c;
+      background: rgba(251, 146, 60, 0.1);
+      box-shadow: 0 0 10px rgba(251, 146, 60, 0.2);
+    }
+
+    @keyframes mapReveal {
+      from {
+        transform: scale(0.95);
+        opacity: 0;
+        filter: blur(10px);
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1;
+        filter: blur(0);
+      }
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Layer Toggle Button */
+    .layer-toggle-btn {
+      position: absolute;
+      top: 150px;
+      left: 10px;
+      z-index: 1001;
+      width: 56px;
+      height: 56px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.95) 0%, rgba(37, 99, 235, 0.95) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .layer-toggle-btn:hover {
+      transform: scale(1.1) rotate(5deg);
+      box-shadow: 0 12px 32px rgba(59, 130, 246, 0.6);
+      background: linear-gradient(135deg, rgba(96, 165, 250, 0.95) 0%, rgba(59, 130, 246, 0.95) 100%);
+    }
+
+    .layer-toggle-btn:active {
+      transform: scale(0.95);
+    }
+
+    .layer-icon {
+      font-size: 28px;
+      color: white;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+    }
+
+    /* Layer Panel */
+    .layer-panel {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 250px;
+      max-height: calc(100% - 40px);
+      background: linear-gradient(135deg, rgba(17, 24, 39, 0.98) 0%, rgba(31, 41, 55, 0.98) 100%);
+      backdrop-filter: blur(20px);
+      border: 2px solid rgba(59, 130, 246, 0.3);
+      border-radius: 16px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5),
+        0 0 0 1px rgba(59, 130, 246, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      z-index: 1000;
+      overflow: hidden;
+      transform: translateX(-400px);
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+
+    .layer-panel.active {
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    .layer-header {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.2) 100%);
+      padding: 5px 24px;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .layer-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #60a5fa;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .close-btn {
+      width: 36px;
+      height: 36px;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      color: #f87171;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .close-btn:hover {
+      background: rgba(239, 68, 68, 0.4);
+      transform: rotate(90deg) scale(1.1);
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+    }
+
+    .layer-content {
+      padding: 24px;
+      max-height: calc(100vh - 160px);
+      overflow-y: auto;
+    }
+
+    .layer-content::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .layer-content::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 4px;
+    }
+
+    .layer-content::-webkit-scrollbar-thumb {
+      background: rgba(59, 130, 246, 0.5);
+      border-radius: 4px;
+    }
+
+    .layer-group {
+      margin-bottom: 24px;
+    }
+
+    .layer-group-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      padding-left: 4px;
+    }
+
+    .layer-item {
+      background: rgba(31, 41, 55, 0.5);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: 10px;
+      padding: 10px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .layer-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      transform: scaleY(0);
+      transition: transform 0.3s ease;
+    }
+
+    .layer-item:hover {
+      background: rgba(31, 41, 55, 0.8);
+      border-color: rgba(59, 130, 246, 0.5);
+      transform: translateX(4px);
+    }
+
+    .layer-item:hover::before {
+      transform: scaleY(1);
+    }
+
+    .layer-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: #e5e7eb;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .layer-icon-small {
+      font-size: 18px;
+    }
+
+    /* Custom Toggle Switch */
+    .toggle-switch {
+      position: relative;
+      width: 48px;
+      height: 24px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(107, 114, 128, 0.5);
+      border: 1px solid rgba(107, 114, 128, 0.5);
+      transition: 0.3s;
+      border-radius: 34px;
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 2px;
+      bottom: 2px;
+      background: white;
+      transition: 0.3s;
+      border-radius: 50%;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .toggle-switch input:checked+.toggle-slider {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      border-color: #3b82f6;
+    }
+
+    .toggle-switch input:checked+.toggle-slider:before {
+      transform: translateX(24px);
+    }
+
+    .toggle-switch input:disabled+.toggle-slider {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .layer-divider {
+      margin: 16px 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(59, 130, 246, 0.3) 50%, transparent 100%);
+    }
+
+    .back-link {
+      display: block;
+      margin-top: 16px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.2) 100%);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 10px;
+      color: #60a5fa;
+      text-decoration: none;
+      text-align: center;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .back-link:hover {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.3) 0%, rgba(37, 99, 235, 0.3) 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    /* Ward and Cluster Labels */
+    .ward-label {
+      color: #222;
+      font-weight: 500;
+      font-size: 10px;
+      text-shadow:
+        1px 1px 2px #fff,
+        -1px -1px 2px #fff,
+        1px -1px 2px #fff,
+        -1px 1px 2px #fff;
+      pointer-events: none;
+    }
+
+    .cluster-label {
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 4px;
+      padding: 3px 6px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      color: #004d00;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+      .quick-actions-bar {
+        padding: 6px 10px;
+      }
+
+      .action-card {
+        min-width: 100px;
+      }
+
+      .layer-panel {
+        width: 280px;
+      }
+
+      .municipality-name {
+        font-size: 16px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .municipality-name {
+        font-size: 14px;
+      }
+
+      .action-card {
+        min-width: 90px;
+      }
+    }
+
+    /* Action Queue Box */
+    .action-queue-box {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 280px;
+      background: linear-gradient(135deg, rgba(17, 24, 39, 0.98) 0%, rgba(31, 41, 55, 0.98) 100%);
+      backdrop-filter: blur(20px);
+      border: 2px solid rgba(249, 115, 22, 0.4);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(249, 115, 22, 0.3);
+      z-index: 1002;
+      overflow: hidden;
+      animation: queueSlideIn 0.6s ease-out 0.6s both;
+    }
+
+    .action-queue-header {
+      background: linear-gradient(135deg, rgba(249, 115, 22, 0.25) 0%, rgba(234, 88, 12, 0.25) 100%);
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(249, 115, 22, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .action-queue-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fb923c;
+      text-transform: uppercase;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: #f97316;
+      border-radius: 50%;
+      animation: pulse-glow 2s infinite;
+    }
+
+    @keyframes pulse-glow {
+
+      0%,
+      100% {
+        opacity: 1;
+        box-shadow: 0 0 8px rgba(249, 115, 22, 0.8);
+      }
+
+      50% {
+        opacity: 0.6;
+        box-shadow: 0 0 16px rgba(249, 115, 22, 1);
+      }
+    }
+
+    .action-queue-content {
+      padding: 12px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .action-queue-content::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .action-queue-content::-webkit-scrollbar-thumb {
+      background: rgba(249, 115, 22, 0.5);
+      border-radius: 3px;
+    }
+
+    .queue-item {
+      background: rgba(31, 41, 55, 0.6);
+      border: 1px solid rgba(249, 115, 22, 0.2);
+      border-left: 3px solid #f97316;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .queue-item:hover {
+      background: rgba(31, 41, 55, 0.9);
+      transform: translateX(4px);
+    }
+
+    .queue-item-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .queue-icon {
+      font-size: 16px;
+    }
+
+    .queue-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #fb923c;
+      flex: 1;
+    }
+
+    .queue-badge {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    .queue-description {
+      font-size: 11px;
+      color: #d1d5db;
+    }
+
+
+
+    /* Attendance Legend – Map Overlay */
+
+
+    /* Legend dots */
+    #attendanceLegend span {
+      font-size: 14px;
+      margin-right: 6px;
+    }
+
+    /* Works Panel — Light Glass Theme (matches Attendance Sidebar) */
+    .works-panel {
+      position: fixed;
+      top: 155px;
+      right: 0;
+      bottom: 0;
+      width: 600px;
+      min-width: 300px;
+      max-width: 90vw;
+      background: rgba(240, 249, 255, 0.95);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow: -10px 0 40px rgba(0, 0, 0, 0.2);
+      border-radius: 20px 0 0 20px;
+      z-index: 1005;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(120%);
+      transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+      overflow: hidden;
+    }
+
+    .works-panel.active {
+      transform: translateX(0);
+    }
+
+    .works-panel-header {
+      padding: 18px 24px;
+      background: linear-gradient(90deg, rgba(22, 163, 74, 0.2), transparent);
+      border-bottom: 1px solid rgba(22, 163, 74, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .works-panel-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #15803d;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .works-panel-content {
+      /* Content flows inside the shared scroll wrapper, no independent scroll */
+      padding: 0;
+    }
+
+    .works-panel-content::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .works-panel-content::-webkit-scrollbar-thumb {
+      background: rgba(22, 163, 74, 0.4);
+      border-radius: 3px;
+    }
+
+    /* Single scroll wrapper for the whole panel body */
+    .works-panel-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .works-panel-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .works-panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(22, 163, 74, 0.4);
+      border-radius: 3px;
+    }
+
+    /* Assignment Cards & Tabs Styles — Light Theme */
+    .works-panel-tabs {
+      display: flex;
+      background: rgba(240, 253, 244, 0.8);
+      padding: 4px;
+      margin: 10px 20px;
+      border-radius: 8px;
+      border: 1px solid rgba(22, 163, 74, 0.15);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+
+    .tab-btn.active {
+      background: rgba(22, 163, 74, 0.15);
+      color: #15803d;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    .assignment-card {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(22, 163, 74, 0.15);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      transition: all 0.3s ease;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .assignment-card.high-priority {
+      border-left: 4px solid #ef4444;
+    }
+
+    .assignment-card.medium-priority {
+      border-left: 4px solid #f59e0b;
+    }
+
+    .assignment-card.low-priority {
+      border-left: 4px solid #10b981;
+    }
+
+    .assignment-card:hover {
+      background: rgba(255, 255, 255, 0.98);
+      border-color: rgba(22, 163, 74, 0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.12);
+    }
+
+    .priority-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-high {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .badge-medium {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .badge-low {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .assignment-card-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: #15803d;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(22, 163, 74, 0.1);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .assignment-detail {
+      font-size: 12px;
+      color: #374151;
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .assignment-label {
+      font-weight: 600;
+      color: #6b7280;
+    }
+
+    .assignment-value {
+      color: #1f2937;
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .card-btn {
+      flex: 1;
+      padding: 8px 4px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .btn-reassign {
+      background: rgba(59, 130, 246, 0.1);
+      color: #60a5fa;
+      border-color: rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-reassign:hover {
+      background: rgba(59, 130, 246, 0.2);
+    }
+
+    .btn-verify {
+      background: rgba(16, 185, 129, 0.1);
+      color: #10b981;
+      border-color: rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-verify:hover {
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-reject {
+      background: rgba(239, 68, 68, 0.1);
+      color: #ef4444;
+      border-color: rgba(239, 68, 68, 0.2);
+    }
+
+    .btn-reject:hover {
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    .alert-card {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      gap: 12px;
+    }
+
+    .alert-icon {
+      font-size: 20px;
+    }
+
+    .alert-msg {
+      font-size: 13px;
+      color: #fecaca;
+      line-height: 1.4;
+    }
+
+    .close-btn {
+      color: #9ca3af;
+      font-size: 24px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .close-btn:hover {
+      color: #ef4444;
+    }
+
+    /* Modal Styles */
+    #reassignModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-content {
+      background: #111827;
+      width: 100%;
+      max-width: 450px;
+      border-radius: 20px;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Custom Cluster Markers */
+    .cluster-pin-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cluster-pin {
+      width: 12px;
+      height: 12px;
+      background: #10b981;
+      border: 2px solid #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+      transition: all 0.3s ease;
+    }
+
+    .cluster-pin:hover {
+      transform: scale(1.6);
+      z-index: 1000 !important;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.5; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    .custom-work-pin { background: none; border: none; }
+  </style>
+</head>
+
+<body>
+  <div class="dashboard-container">
+    {% csrf_token %}
+
+    <!-- Header Bar -->
+    <div class="header-bar">
+      <div class="header-left">
+        <div class="municipality-logo">
+          <img src="{% static 'images/loggg.jpg' %}" alt="Palakkad Municipality Logo" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+        </div>
+        <span class="municipality-name">പാലക്കാട് മുനിസിപ്പാലിറ്റി</span>
+      </div>
+
+      <div class="header-right">
+        <a href="javascript:void(0)" onclick="toggleOfficialChat()" class="msg-btn">
+          <span>💬</span>
+          <span>Messages</span>
+        </a>
+        <a href="#" class="logout-btn">
+          <span>🚪</span>
+          <span>Logout</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Top Quick Actions Bar -->
+    <div class="quick-actions-bar">
+
+      <div class="action-card" onclick="toggleTeamPanel()">
+        <div class="action-card-icon">👥</div>
+        <div class="action-card-title">Team</div>
+      </div>
+
+      <div class="action-card" onclick="toggleAttendanceSidebar()">
+        <div class="action-card-icon">📋</div>
+        <div class="action-card-title">Attendance</div>
+      </div>
+
+      <div class="action-card" onclick="toggleWorksPanel()">
+        <div class="action-card-icon">📋</div>
+        <div class="action-card-title">Works</div>
+      </div>
+
+      <div class="action-card" onclick="toggleVerifyPanel()">
+        <div class="action-card-icon">✅</div>
+        <div class="action-card-title">Work Submissions</div>
+      </div>
+
+      {% comment %} <div class="action-card">
+        <div class="action-card-icon">👁️</div>
+        <div class="action-card-title">Pending works</div>
+        <a href="{% url 'gis_preview' %}" class="action-btn btn-blue">View</a>
+      </div> {% endcomment %}
+
+
+
+
+      {% comment %} <div class="action-card">
+        <div class="action-card-icon">👨‍💼</div>
+        <div class="action-card-title"> Absent Employees</div>
+        <a href="{% url 'all_employees' %}" class="action-btn btn-green">View</a>
+      </div> {% endcomment %}
+
+      {% comment %} <div class="action-card">
+        <div class="action-card-icon">📊</div>
+        <div class="action-card-title">History</div>
+        <a href="{% url 'attendance_history_page' %}" class="action-btn btn-gray">View</a>
+      </div> {% endcomment %}
+
+
+      <div class="action-card">
+        <div class="action-card-icon">⚠️</div>
+        <div class="action-card-title">Grievances</div>
+        <a href="{% url 'view_grievances' %}" class="action-btn btn-red">View</a>
+      </div>
+    </div>
+
+
+
+
+
+
+
+    <!-- TODAY SUMMARY BAR -->
+    <div class="today-summary-bar">
+      <div class="summary-group">
+        <span class="summary-main-label">TODAY</span>
+      </div>
+      
+      <div class="summary-group">
+        <span class="s-label">Employees: {{ team_stats.total }}</span>
+        <div class="flex items-center">
+          <span class="s-val c-green">Present {{ team_stats.present }}</span><span class="s-sep">|</span> 
+          <span class="s-val c-red">Absent {{ team_stats.absent }}</span><span class="s-sep">|</span> 
+          <span class="s-val c-blue">Leave {{ team_stats.leave }}</span>
+        </div>
+      </div>
+
+      <div class="summary-divider" style="width:1px;height:20px;background:#374151;"></div>
+
+      <div class="summary-group">
+        <span class="s-label">Works: {{ total_works_count }}</span>
+        <div class="flex items-center gap-1">
+          <span class="s-val c-yellow">In Progress {{ works_in_progress|length }}</span><span class="s-sep">|</span> 
+          <span class="s-val c-orange">Pending {{ works_blocked|length }}</span><span class="s-sep">|</span> 
+          <span class="s-val c-green">Completed {{ completed_works|length }}</span>
+        </div>
+      </div>
+
+      <div class="summary-divider" style="width:1px;height:20px;background:#374151;"></div>
+
+      <div class="summary-group">
+        <span class="s-label c-red">Alerts: {{ alerts|length }} 🔴</span>
+      </div>
+    </div>
+
+  <div class="map-wrapper">
+    <!-- Layer Toggle Button -->
+    <div class="layer-toggle-btn" id="layerToggleBtn">
+      <div class="layer-icon">🗺️</div>
+    </div>
+
+    <!-- Action Queue -->
+    <!-- <div class="action-queue-box">
+      <div class="action-queue-header">
+        <div class="pulse-dot"></div>
+        <div class="action-queue-title">⚡ Action Queue</div>
+      </div>
+
+      <div class="action-queue-content">
+
+        <div class="queue-item">
+          <div class="queue-item-header">
+            <span class="queue-icon">📝</span>
+            <span class="queue-title">Works Pending</span>
+            <span class="queue-badge" id="pendingWorks">0</span>
+          </div>
+          <div class="queue-description">Works pending for verification</div>
+        </div>
+
+        <div class="queue-item">
+          <div class="queue-item-header">
+            <span class="queue-icon">❌</span>
+            <span class="queue-title">Rejected Works</span>
+            <span class="queue-badge" id="rejectedWorks">0</span>
+          </div>
+          <div class="queue-description">Rejected works not resubmitted</div>
+        </div>
+
+        <div class="queue-item">
+          <div class="queue-item-header">
+            <span class="queue-icon">👤</span>
+            <span class="queue-title">Absent Employees</span>
+            <span class="queue-badge" id="absentEmployees">0</span>
+          </div>
+          <div class="queue-description">Employees absent today</div>
+        </div>
+
+        <div class="queue-item">
+          <div class="queue-item-header">
+            <span class="queue-icon">⏰</span>
+            <span class="queue-title">Old Grievances</span>
+            <span class="queue-badge" id="oldGrievances">0</span>
+          </div>
+          <div class="queue-description">Grievances older than 8 hrs</div>
+        </div>
+
+      </div> -->
+    <!-- </div> -->
+
+
+
+
+
+    <!-- Layer Panel -->
+    <div class="layer-panel" id="layerPanel">
+      <div class="layer-header">
+        <div class="layer-title">
+          <span>🗺️</span>
+          <span>Map Layers</span>
+        </div>
+        <div class="close-btn" id="closePanelBtn">×</div>
+      </div>
+
+      <div class="layer-content">
+
+        <div class="layer-group">
+          <div class="layer-group-title">Primary Layers</div>
+
+          <div class="layer-item">
+            <div class="layer-name">
+              <span class="layer-icon-small">👤</span>
+              <span>Employee</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="employeeLayerToggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-item">
+            <div class="layer-name">
+              <span class="layer-icon-small">🔨</span>
+              <span>Routine Work</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="workLayerToggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-item">
+            <div class="layer-name">
+              <span class="layer-icon-small">🔨</span>
+              <span>Special Work</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="specialWorkLayerToggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-item">
+            <div class="layer-name">
+              <span class="layer-icon-small">🔵</span>
+              <span>Cluster Zones</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="cluster-toggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-item">
+            <div class="layer-name">
+              <span class="layer-icon-small">⚠️</span>
+              <span>Grievance</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="grievance-toggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="layer-divider"></div>
+
+        <div class="layer-group">
+          <div class="layer-group-title">Boundary Layers</div>
+
+          <div class="layer-item">
+            <div class="layer-name">
+              <span class="layer-icon-small">🗺️</span>
+              <span>Ward Boundary</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="ward-toggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="layer-item">
+            <div class="layer-name">
+              <span class="layer-icon-small">📍</span>
+              <span>District Boundary</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="boundary-toggle">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="layer-divider"></div>
+
+        <div class="layer-group">
+          <div class="layer-item">
+            <div class="layer-name">
+              <span class="layer-icon-small">📐</span>
+              <span>Area Layers</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="area-toggle" disabled>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="layer-divider"></div>
+        <a href="" class="back-link">← Back to Dashboard</a>
+
+      </div>
+    </div>
+    
+    <script>
+       // Global function for onclick attribute
+       function toggleWorksPanel() {
+         const panel = document.getElementById('worksPanel');
+         if(!panel) return;
+         
+         const active = panel.classList.contains('active');
+         
+         if(active) {
+            panel.classList.remove('active');
+         } else {
+            panel.classList.add('active');
+            
+            // Auto Toggle Work Layer if not already on
+             const workToggle = document.getElementById('workLayerToggle');
+             if(workToggle && !workToggle.checked) {
+               workToggle.checked = true;
+               // Dispatch event to trigger the map logic
+               const event = new Event('change');
+               workToggle.dispatchEvent(event);
+             }
+         }
+       }
+
+       // Ensure elements exist before attaching listeners
+       document.addEventListener("DOMContentLoaded", function () {
+           const closeBtn = document.getElementById('closeWorksPanelBtn');
+           if(closeBtn) {
+               closeBtn.addEventListener('click', function() {
+                  const panel = document.getElementById('worksPanel');
+                  if(panel) panel.classList.remove('active');
+               });
+           }
+       });
+    </script>
+    
+    <!-- Works Side Panel -->
+    <div class="works-panel" id="worksPanel">
+      <div class="works-panel-header">
+        <div class="works-panel-title">
+          <span>📋</span>
+          <span>Work Dashboard</span>
+        </div>
+        <div id="closeWorksPanelBtn" style="cursor:pointer; color:#15803d; font-size:22px; font-weight:700; line-height:1; padding:4px 8px; border-radius:6px; transition:background 0.2s;" onmouseover="this.style.background='rgba(22,163,74,0.1)'" onmouseout="this.style.background='transparent'">×</div>
+      </div>
+
+      <!-- SINGLE SCROLLABLE BODY -->
+      <div class="works-panel-scroll">
+
+        <!-- WORK TODAY SUMMARY SECTION -->
+        <div id="workStatsContainer" style="padding: 12px 20px 8px 20px;">
+           <h5 style="color:#15803d; font-size:12px; font-weight:800; margin-bottom:10px; text-transform:uppercase; letter-spacing:1px;">WORK TODAY</h5>
+           <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-bottom:10px;">
+              <!-- Row 1 -->
+              <div style="background:rgba(255,255,255,0.8); padding:8px; border-radius:8px; text-align:center; border:1px solid rgba(22,163,74,0.1); box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+                <span style="display:block; font-size:16px; font-weight:800; color:#1f2937;">{{ total_works_count }}</span>
+                <span style="display:block; font-size:9px; color:#6b7280; text-transform:uppercase;">Total</span>
+              </div>
+              <div style="background:rgba(59, 130, 246, 0.08); padding:8px; border-radius:8px; text-align:center; border:1px solid rgba(59, 130, 246, 0.15);">
+                 <span style="display:block; font-size:16px; font-weight:800; color:#2563eb;">{{ works_in_progress|length }}</span>
+                 <span style="display:block; font-size:9px; color:#2563eb; text-transform:uppercase;">In Progress</span>
+              </div>
+              <div style="background:rgba(22, 163, 74, 0.08); padding:8px; border-radius:8px; text-align:center; border:1px solid rgba(22, 163, 74, 0.15);">
+                 <span style="display:block; font-size:16px; font-weight:800; color:#15803d;">{{ completed_works|length }}</span>
+                 <span style="display:block; font-size:9px; color:#15803d; text-transform:uppercase;">Completed</span>
+              </div>
+              <!-- Row 2 -->
+              <div style="background:rgba(239, 68, 68, 0.07); padding:8px; border-radius:8px; text-align:center; border:1px solid rgba(239, 68, 68, 0.15);">
+                 <span style="display:block; font-size:16px; font-weight:800; color:#dc2626;">{{ works_delayed|length }}</span>
+                 <span style="display:block; font-size:9px; color:#dc2626; text-transform:uppercase;">Delayed</span>
+              </div>
+              <div style="background:rgba(245, 158, 11, 0.07); padding:8px; border-radius:8px; text-align:center; border:1px solid rgba(245, 158, 11, 0.15);">
+                 <span style="display:block; font-size:16px; font-weight:800; color:#d97706;">{{ works_blocked|length }}</span>
+                 <span style="display:block; font-size:9px; color:#d97706; text-transform:uppercase;">Pending</span>
+              </div>
+           </div>
+        </div>
+
+        <!-- Thin divider -->
+        <div style="height:1px; background:rgba(22,163,74,0.12); margin:0 20px 4px 20px;"></div>
+
+        <!-- TABS -->
+        <div class="works-panel-tabs">
+          <button class="tab-btn active" data-tab="live">LIVE</button>
+          <button class="tab-btn" data-tab="delayed">DELAYED{% if works_delayed %} <span style="background:#dc2626; color:white; font-size:8px; padding:1px 5px; border-radius:8px; margin-left:2px;">{{ works_delayed|length }}</span>{% endif %}</button>
+          <button class="tab-btn" data-tab="completed">COMPLETED</button>
+          <button class="tab-btn" data-tab="alerts">ALERTS</button>
+        </div>
+
+        <!-- TAB CONTENT -->
+        <div class="works-panel-content" style="padding: 0 20px 20px 20px;">
+          <!-- Tab 1: Live Monitor -->
+          <div class="tab-pane active" id="tab-live">
+             <!-- Sub Tabs for Live Section -->
+             <div class="live-sub-tabs" style="display:flex; gap:5px; margin-bottom:12px; border-bottom:1px solid rgba(22,163,74,0.1); padding-bottom:5px;">
+              <button class="live-sub-btn active" onclick="switchLiveSubTab('assigned')">ASSIGNED</button>
+              <button class="live-sub-btn" onclick="switchLiveSubTab('in-progress')">IN PROGRESS</button>
+              <button class="live-sub-btn" onclick="switchLiveSubTab('blocked')">Pending</button>
+           </div>
+           
+           <!-- Content: Assigned (Original View) -->
+           <div id="live-sub-assigned" class="live-sub-pane active">
+              {% for work in schedule %}
+              <div class="assignment-card {{ work.priority }}-priority">
+                <span class="priority-badge badge-{{ work.priority }}">{{ work.priority }}</span>
+                <div class="assignment-card-header">
+                  <span>Assignment #{{ forloop.counter }}</span>
+                </div>
+    
+                <div class="assignment-detail">
+                  <span class="assignment-label">Employee:</span>
+                  <span class="assignment-value">{{ work.employee.user.get_full_name|default:work.employee.user.username }}</span>
+                </div>
+    
+                <div class="assignment-detail">
+                  <span class="assignment-label">Status:</span>
+                  <span class="assignment-value">
+                    {% if work.status == 'COMPLETED' %}
+                    <span style="color: #10b981;">✅ Completed</span>
+                    {% elif work.status == 'ASSIGNED' %}
+                    <span style="color: #60a5fa;">⏱ Assigned</span>
+                    {% else %}
+                    <span style="color: #f59e0b;">🏗 In Progress</span>
+                    {% endif %}
+                  </span>
+                </div>
+    
+                <div class="assignment-detail">
+                  <span class="assignment-label">Place:</span>
+                  <span class="assignment-value">{% if work.landmark %}{{ work.landmark.name|default:work.landmark.gid }}{% else %}N/A{% endif %}</span>
+                </div>
+    
+
+              </div>
+              {% empty %}
+              <div class="text-center text-gray-400 mt-10">No active assignments.</div>
+              {% endfor %}
+           </div>
+
+           <!-- Content: In Progress -->
+           <div id="live-sub-in-progress" class="live-sub-pane" style="display:none">
+              {% for work in works_in_progress %}
+              <div class="assignment-card {{ work.priority }}-priority" onclick="focusWorkMap({{ work.employee.id }})" style="cursor:pointer; transition:transform 0.2s;">
+                <span class="priority-badge badge-{{ work.priority }}">{{ work.priority }}</span>
+                <div class="assignment-card-header">
+                  <span>Assignment #{{ work.id }}</span>
+                </div>
+                <div class="assignment-detail">
+                  <span class="assignment-label">Employee:</span>
+                  <span class="assignment-value">{{ work.employee.user.get_full_name|default:work.employee.user.username }}</span>
+                </div>
+                <div class="assignment-detail">
+                  <span class="assignment-label">Status:</span>
+                  <span class="assignment-value" style="color: #f59e0b;">🏗 In Progress</span>
+                </div>
+                <div class="assignment-detail">
+                    <span class="assignment-label">Place:</span>
+                    <span class="assignment-value">{% if work.landmark %}{{ work.landmark.name|default:work.landmark.gid }}{% else %}N/A{% endif %}</span>
+                </div>
+
+              </div>
+              {% empty %}
+              <div class="text-center text-gray-400 mt-10">No works in progress.</div>
+              {% endfor %}
+           </div>
+
+           <!-- Content: Blocked -->
+           <div id="live-sub-blocked" class="live-sub-pane" style="display:none">
+              {% for work in works_blocked %}
+              <div class="assignment-card {{ work.priority }}-priority">
+                <span class="priority-badge badge-{{ work.priority }}">{{ work.priority }}</span>
+                <div class="assignment-card-header">
+                  <span>Assignment #{{ work.id }}</span>
+                </div>
+                <div class="assignment-detail">
+                  <span class="assignment-label">Employee:</span>
+                  <span class="assignment-value">{{ work.employee.user.get_full_name|default:work.employee.user.username }}</span>
+                </div>
+                <div class="assignment-detail">
+                  <span class="assignment-label">Status:</span>
+                  <span class="assignment-value" style="color: #ef4444;">🚫 Pending / Absent</span>
+                </div>
+                <div class="assignment-detail">
+                    <span class="assignment-label">Place:</span>
+                    <span class="assignment-value">{% if work.landmark %}{{ work.landmark.name|default:work.landmark.gid }}{% else %}N/A{% endif %}</span>
+                </div>
+                <div class="card-actions">
+                  <button class="card-btn btn-reassign" onclick="openReassignModal('{{ work.id }}', '{{ work.employee.user.get_full_name }}')">
+                    🔄 Reassign
+                  </button>
+                </div>
+              </div>
+              {% empty %}
+              <div class="text-center text-gray-400 mt-10">No Pending works.</div>
+              {% endfor %}
+           </div>
+
+           <style>
+             .live-sub-btn {
+               background: transparent;
+               border: 1px solid rgba(22, 163, 74, 0.15);
+               color: #6b7280;
+               font-size: 9px;
+               font-weight: 700;
+               padding: 4px 8px;
+               border-radius: 4px;
+               cursor: pointer;
+               flex: 1;
+             }
+             .live-sub-btn.active {
+               background: rgba(22, 163, 74, 0.12);
+               border-color: rgba(22, 163, 74, 0.4);
+               color: #15803d;
+             }
+           </style>
+           
+           <script>
+             function switchLiveSubTab(tabName) {
+                // Buttons
+                const btns = document.querySelectorAll('.live-sub-btn');
+                btns.forEach(b => b.classList.remove('active'));
+                event.target.classList.add('active');
+                
+                // Panes
+                const panes = document.querySelectorAll('.live-sub-pane');
+                panes.forEach(p => p.style.display = 'none');
+                
+                const activePane = document.getElementById('live-sub-' + tabName);
+                 if(activePane) {
+                   activePane.style.display = 'block';
+                 }
+             }
+           </script>
+        </div>
+
+        <!-- Tab 2: Delayed Works -->
+        <div class="tab-pane" id="tab-delayed">
+          {% if works_delayed %}
+          <div style="padding: 10px 0 8px 0; border-bottom: 1px solid rgba(239,68,68,0.15); margin-bottom: 12px;">
+            <span style="font-size: 10px; font-weight:800; color:#dc2626; letter-spacing:1px;">⚠️ DELAYED WORKS ({{ works_delayed|length }})</span>
+          </div>
+          {% for work in works_delayed %}
+          <div class="assignment-card" style="border-left: 4px solid #ef4444;">
+            <!-- Delay Badge -->
+            <span style="position:absolute; top:10px; right:10px; font-size:9px; font-weight:800; background:rgba(239,68,68,0.12); color:#dc2626; border:1px solid rgba(239,68,68,0.25); padding:2px 8px; border-radius:10px; text-transform:uppercase;">
+              {{ work.delay_label }}
+            </span>
+
+            <div class="assignment-card-header" style="color:#dc2626;">
+              <span>{{ work.employee.user.get_full_name }}</span>
+            </div>
+
+            <div class="assignment-detail">
+              <span class="assignment-label">Place:</span>
+              <span class="assignment-value">{% if work.landmark %}{{ work.landmark.name|default:work.landmark.gid }}{% else %}N/A{% endif %}</span>
+            </div>
+            <div class="assignment-detail">
+              <span class="assignment-label">Assigned On:</span>
+              <span class="assignment-value" style="color:#dc2626; font-weight:700;">{{ work.date|date:"d M Y" }}</span>
+            </div>
+            <div class="assignment-detail">
+              <span class="assignment-label">Status:</span>
+              <span class="assignment-value">
+                {% if work.status == 'ASSIGNED' %}
+                  <span style="color:#f59e0b;">⏱ Assigned</span>
+                {% elif work.status == 'IN_PROGRESS' %}
+                  <span style="color:#3b82f6;">🏗 In Progress</span>
+                {% else %}
+                  <span style="color:#6b7280;">{{ work.status }}</span>
+                {% endif %}
+              </span>
+            </div>
+            <div class="assignment-detail">
+              <span class="assignment-label">Task Type:</span>
+              <span class="assignment-value">{{ work.get_task_type_display }}</span>
+            </div>
+            <div class="card-actions" style="border-top:1px solid rgba(239,68,68,0.1);">
+              <button class="card-btn btn-reassign" onclick="openReassignModal('{{ work.id }}', '{{ work.employee.user.get_full_name }}')">
+                🔄 Reassign
+              </button>
+            </div>
+          </div>
+          {% endfor %}
+          {% else %}
+          <div style="text-align:center; color:#6b7280; padding:30px 0; font-size:13px;">
+            <div style="font-size:28px; margin-bottom:8px;">✅</div>
+            No delayed works. All on track!
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Tab 3: Completed (Pending & Verified) -->
+        <div class="tab-pane" id="tab-completed">
+          
+          <!-- Section: Pending Verification -->
+          {% if verification_queue %}
+          <div style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 10px;">
+              <span style="font-size: 10px; font-weight:700; color:#fbbf24; letter-spacing:1px;">PENDING VERIFICATION</span>
+          </div>
+          {% for work in verification_queue %}
+          <div class="assignment-card">
+            <div class="assignment-card-header">
+              <span>{{ work.employee.user.get_full_name }}</span>
+              <span style="font-size: 10px; color: #fbbf24;">SUBMITTED</span>
+            </div>
+
+            {% if work.submission %}
+            <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+              <div style="flex: 1;">
+                <img src="{{ work.submission.before_image.url }}"
+                  style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px;" alt="Before">
+                <p style="font-size: 8px; text-align: center; color: #9ca3af;">Before</p>
+              </div>
+              <div style="flex: 1;">
+                <img src="{{ work.submission.after_image.url }}"
+                  style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px;" alt="After">
+                <p style="font-size: 8px; text-align: center; color: #9ca3af;">After</p>
+              </div>
+            </div>
+            {% endif %}
+
+            <div class="assignment-detail">
+              <span class="assignment-label">Place:</span>
+              <span class="assignment-value">{% if work.landmark %}{{ work.landmark.name|default:work.landmark.gid }}{% else %}N/A{% endif %}</span>
+            </div>
+            <div class="card-actions">
+              <button class="card-btn btn-verify"
+                onclick="handleVerification('{{ work.id }}', 'verify')">Verify</button>
+              <button class="card-btn btn-reject"
+                onclick="handleVerification('{{ work.id }}', 'reject')">Reject</button>
+            </div>
+          </div>
+          {% endfor %}
+          {% endif %}
+
+          <!-- Section: Verified / Completed -->
+          <div style="padding: 12px 0 8px 0; border-bottom: 1px solid rgba(22,163,74,0.12); margin-bottom: 10px;">
+              <span style="font-size: 10px; font-weight:800; color:#15803d; letter-spacing:1px;">✅ VERIFIED &amp; COMPLETED TODAY</span>
+          </div>
+
+          {% for work in completed_works %}
+          <div class="assignment-card" style="border-left: 4px solid #10b981;">
+            <div class="assignment-card-header">
+              <span>{{ work.employee.user.get_full_name }}</span>
+              <span style="font-size: 10px; color: #15803d; background:rgba(22,163,74,0.1); padding:2px 8px; border-radius:10px; font-weight:700;">✅ DONE</span>
+            </div>
+
+            {% if work.submission and work.submission.after_image %}
+            <div style="margin-bottom: 8px;">
+                <img src="{{ work.submission.after_image.url }}"
+                  style="width: 100%; height: 120px; object-fit: cover; border-radius: 8px;" alt="Completed">
+            </div>
+            {% endif %}
+
+            <div class="assignment-detail">
+              <span class="assignment-label">Place:</span>
+              <span class="assignment-value">{% if work.landmark %}{{ work.landmark.name|default:work.landmark.gid }}{% else %}N/A{% endif %}</span>
+            </div>
+            <div class="assignment-detail">
+              <span class="assignment-label">Assigned On:</span>
+              <span class="assignment-value" style="color:#6b7280;">{{ work.date|date:"d M Y" }}</span>
+            </div>
+            <div class="assignment-detail">
+              <span class="assignment-label">Submitted At:</span>
+              <span class="assignment-value">{{ work.submission.submitted_at|date:"d M, h:i A"|default:"-" }}</span>
+            </div>
+            {% if work.submission %}
+            <div class="assignment-detail">
+              <span class="assignment-label">Verified At:</span>
+              <span class="assignment-value" style="color:#15803d; font-weight:700;">{{ work.submission.verified_at|date:"d M, h:i A"|default:"Pending" }}</span>
+            </div>
+            {% endif %}
+          </div>
+          {% empty %}
+            <div style="text-align:center; color:#6b7280; padding:20px 0; font-size:13px;">No completed works today.</div>
+          {% endfor %}
+        </div>
+
+        <!-- Tab 4: Alerts -->
+        <div class="tab-pane" id="tab-alerts">
+          {% for alert in alerts %}
+          <div class="alert-card">
+            <span class="alert-icon">⚠️</span>
+            <div class="alert-msg">{{ alert.message }}</div>
+          </div>
+          {% empty %}
+          <div class="text-center text-gray-400 mt-10">No critical alerts.</div>
+          {% endfor %}
+        </div><!-- end tab-alerts -->
+      </div><!-- end works-panel-content -->
+      </div><!-- end works-panel-scroll -->
+    </div><!-- end worksPanel -->
+
+    <!-- Escalation Modal -->
+    <div id="escalateModal"
+      style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(10px); z-index:2000; align-items:center; justify-content:center; padding:20px;">
+      <div class="modal-content">
+        <h4 style="color:#ef4444; margin-bottom:16px;">Escalate Complaint</h4>
+        <p style="font-size:13px; color:#9ca3af; margin-bottom:20px;">
+          Assign grievance <span id="grievance-cat" style="color:white; font-weight:600;"></span> to an employee as a
+          High Priority task.
+        </p>
+        <input type="hidden" id="escalate-grievance-id">
+        <div id="escalate-employees-list" style="max-height:300px; overflow-y:auto; margin-bottom:24px;">
+          {% for emp in available_employees %}
+          <div onclick="executeEscalation('{{ emp.id }}')"
+            style="padding:12px; background:rgba(255,255,255,0.05); border-radius:8px; margin-bottom:8px; cursor:pointer; transition:0.2s;"
+            onmouseover="this.style.background='rgba(239, 68, 68, 0.1)'"
+            onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+            <div style="font-weight:600; color:white;">{{ emp.user.get_full_name }}</div>
+            <div style="font-size:11px; color:#9ca3af;">{{ emp.assigned_cluster.name }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <button onclick="closeEscalateModal()"
+          style="width:100%; padding:12px; background:rgba(255,255,255,0.1); border:none; color:white; border-radius:8px; cursor:pointer;">Cancel</button>
+      </div>
+    </div>
+
+    <!-- Reassignment Modal -->
+    <div id="reassignModal">
+      <div class="modal-content">
+        <h4 style="color:#60a5fa; margin-bottom:16px;">Reassign Task</h4>
+        <p style="font-size:13px; color:#9ca3af; margin-bottom:20px;">
+          Choose a new employee to take over the task from <span id="current-emp-name"
+            style="color:white; font-weight:600;"></span>
+        </p>
+        <input type="hidden" id="reassign-task-id">
+        <div id="available-employees-list" style="max-height:300px; overflow-y:auto; margin-bottom:24px;">
+          {% for emp in available_employees %}
+          <div onclick="executeReassignment('{{ emp.id }}')"
+            style="padding:12px; background:rgba(255,255,255,0.05); border-radius:8px; margin-bottom:8px; cursor:pointer; transition:0.2s;"
+            onmouseover="this.style.background='rgba(59, 130, 246, 0.1)'"
+            onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+            <div style="font-weight:600; color:white;">{{ emp.user.get_full_name }}</div>
+            <div style="font-size:11px; color:#9ca3af;">{{ emp.assigned_cluster.name }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <button onclick="closeReassignModal()"
+          style="width:100%; padding:12px; background:rgba(255,255,255,0.1); border:none; color:white; border-radius:8px; cursor:pointer;">Cancel</button>
+      </div>
+    </div>
+
+    <!-- Map -->
+    <div id="map"></div>
+
+    <!-- Attendance Detail Panel -->
+    <div id="attendanceDetailPanel" style="display:none; position:absolute; top:80px; right:20px;
+              width:350px; background:#fff; z-index:9999;
+              border-radius:10px; padding:15px;
+              box-shadow:0 5px 20px rgba(0,0,0,0.3)">
+    </div>
+
+    <!-- Attendance Legend -->
+    {% comment %} <div id="attendanceLegend" style="position:absolute; top:10px; right:10px;
+              background:white; padding:8px 12px;
+              border-radius:8px;
+              box-shadow:0 2px 6px rgba(0,0,0,0.2);
+              z-index:1000; font-size:14px;">
+      <div><span style="color:green;">●</span> Present</div>
+      <div><span style="color:red;">●</span> Absent</div>
+    </div> {% endcomment %}
+
+  </div>
+
+
+
+
+  <script>
+
+
+    const map = L.map('map', {
+      preferCanvas: true,
+      minZoom: 10,
+      maxZoom: 21
+    }).setView([10.7867, 76.6548], 15);
+
+    // ── HD Satellite Base Layer (Esri World Imagery) ──────────────────────
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri &mdash; Esri, USGS, AEX, GeoEye',
+      maxZoom: 21,
+      maxNativeZoom: 18,
+      tileSize: 256,
+      zoomOffset: 0,
+      detectRetina: true,
+      crossOrigin: true
+    }).addTo(map);
+
+    // ── Sharp Label Overlay (roads, place names) ──────────────────────────
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+      attribution: '',
+      maxZoom: 21,
+      maxNativeZoom: 18,
+      tileSize: 256,
+      zoomOffset: 0,
+      detectRetina: true,
+      opacity: 0.85
+    }).addTo(map);
+
+    // Layer Panel Toggle
+    const layerToggleBtn = document.getElementById('layerToggleBtn');
+    const layerPanel = document.getElementById('layerPanel');
+    const closePanelBtn = document.getElementById('closePanelBtn');
+
+    layerToggleBtn.addEventListener('click', () => {
+      layerPanel.classList.add('active');
+    });
+
+    closePanelBtn.addEventListener('click', () => {
+      layerPanel.classList.remove('active');
+    });
+
+    // Initialize Map
+
+    // Employee Data
+    const employeeData = {{ employee_data| safe }};
+    const bounds = [];
+    const markerCluster = L.markerClusterGroup();
+
+
+    /* employeeData.forEach(emp => {
+      if (emp && emp.lat && emp.lng) {
+        const marker = L.marker([emp.lat, emp.lng]).bindPopup(`<b>${emp.name || ''}</b>`);
+        markerCluster.addLayer(marker);
+        bounds.push([emp.lat, emp.lng]);
+      }
+    });
+    map.addLayer(markerCluster); */
+
+
+
+    if (bounds.length > 0) map.fitBounds(bounds, { maxZoom: 18 });
+
+    // Ward Boundary Layer
+    document.getElementById('ward-toggle').addEventListener('change', async function (e) {
+      if (e.target.checked) {
+        try {
+          const res = await fetch("{% static 'geojson/s_ward_reprojected.geojson' %}");
+          const data = await res.json();
+
+          window.wardLabelLayer = L.layerGroup();
+
+          function addWardLabels() {
+            window.wardLabelLayer.clearLayers();
+            const zoom = map.getZoom();
+
+            window.wardLayer.eachLayer(layer => {
+              const feature = layer.feature;
+              const name = feature.properties?.wardname || feature.properties?.name || "Unnamed";
+              const no = feature.properties?.wardno || feature.properties?.ward_no || "";
+              const labelText = `${name}: ${no}`;
+              const bounds = layer.getBounds();
+              const center = bounds.getCenter();
+              const positions = [center];
+              if (zoom >= 20) {
+                const sw = bounds.getSouthWest();
+                const ne = bounds.getNorthEast();
+                const stepLat = (ne.lat - sw.lat) / 3;
+                const stepLng = (ne.lng - sw.lng) / 3;
+                for (let i = 0; i <= 2; i++) {
+                  for (let j = 0; j <= 2; j++) {
+                    positions.push([sw.lat + i * stepLat, sw.lng + j * stepLng]);
+                  }
+                }
+              }
+
+              positions.forEach(pos => {
+                const divIcon = L.divIcon({
+                  className: 'ward-label',
+                  html: labelText,
+                  iconSize: null,
+                });
+                L.marker(pos, { icon: divIcon, interactive: false }).addTo(window.wardLabelLayer);
+              });
+            });
+          }
+
+          window.wardLayer = L.geoJSON(data, {
+            style: { color: 'orange', weight: 2, fillOpacity: 0.05 }
+          }).addTo(map);
+
+          window.wardLabelLayer.addTo(map);
+          addWardLabels();
+
+          map.on('zoomend', addWardLabels);
+
+          const wb = window.wardLayer.getBounds();
+          if (wb.isValid()) map.fitBounds(wb, { padding: [20, 20], maxZoom: 18 });
+
+        } catch (err) {
+          console.error("Error loading ward GeoJSON:", err);
+        }
+      } else {
+        if (window.wardLayer) {
+          map.removeLayer(window.wardLayer);
+          window.wardLayer = null;
+        }
+        if (window.wardLabelLayer) {
+          map.removeLayer(window.wardLabelLayer);
+          window.wardLabelLayer = null;
+        }
+      }
+    });
+
+    // Cluster Layer
+    async function initClusterLayer() {
+      const toggle = document.getElementById('cluster-toggle');
+      if (!toggle.checked) return;
+
+      try {
+        const res = await fetch("{% static 'geojson/cluster.geojson' %}");
+        const data = await res.json();
+
+        window.clusterGroup = L.layerGroup();
+
+        window.clusterLayer = L.geoJSON(data, {
+          style: { color: '#f59e0b', weight: 1.5, fillOpacity: 0.1 },
+          onEachFeature: function (feature, layer) {
+            const p = feature.properties || {};
+            const clusterName = p.zone || p.clusterid || p.cluster_name || 'Unknown Cluster';
+            const wardNo = p.wardno || '';
+            const wardName = p.wardname || '';
+
+            const popupContent = `
+              <div style="text-align:center; font-size:14px; padding:4px;">
+                <b class="text-blue-800">${clusterName}</b><br>
+                ${wardName ? `<span class="text-xs text-gray-600">${wardName} (Ward ${wardNo})</span>` : ''}
+              </div>
+            `;
+            layer.bindPopup(popupContent);
+          }
+        });
+
+        window.clusterGroup.addLayer(window.clusterLayer);
+        map.addLayer(window.clusterGroup);
+
+        const cb = window.clusterLayer.getBounds();
+        if (cb.isValid()) map.fitBounds(cb, { padding: [20, 20], maxZoom: 18 });
+
+      } catch (err) {
+        console.error("Error loading cluster GeoJSON:", err);
+      }
+    }
+
+    // Call on load
+    initClusterLayer();
+
+    document.getElementById('cluster-toggle').addEventListener('change', async function (e) {
+      if (e.target.checked) {
+        await initClusterLayer();
+      } else {
+        if (window.clusterGroup) {
+          map.removeLayer(window.clusterGroup);
+          window.clusterGroup = null;
+        }
+      }
+    });
+
+    // Works Panel Toggle Logic (handled by card onclick)
+    const worksPanel = document.getElementById("worksPanel");
+    const closeWorksPanelBtn = document.getElementById("closeWorksPanelBtn");
+
+    closeWorksPanelBtn.addEventListener("click", function () {
+      worksPanel.classList.remove("active");
+    });
+
+    // Finalize Assignments Handler
+    const finalizeBtn = document.getElementById("finalizeAssignmentsBtn");
+    if (finalizeBtn) {
+      finalizeBtn.addEventListener("click", function () {
+        if (!confirm("Are you sure you want to finalize and assign these works?")) return;
+
+        fetch("{% url 'finalize_assignments' %}", {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/json"
+          }
+        })
+          .then(response => response.json())
+          .then(data => {
+            if (data.status === "success") {
+              alert("Assignments finalized successfully!");
+              worksPanel.classList.remove("active");
+              location.reload(); // Refresh to update markers/state if needed
+            } else {
+              alert("Error: " + data.message);
+            }
+          })
+          .catch(err => console.error("Finalize error:", err));
+      });
+    }
+
+    // Original generate assignments logic if needed for background generation
+    // but the button now just VIEWS the panel. If you need a separate "Generate" 
+    // functionality, it's usually automatic or triggered elsewhere.
+    // Given the user said "Current works... that page redirect... but i need to show that page to the right side"
+    // We serve the already calculated 'schedule' in the panel.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    const employeeLayer = L.featureGroup();
+
+    function loadEmployeeLayer() {
+      fetch("{% url 'employee_attendance_layer' %}?officer_id={{ context_official_id }}")
+        .then(res => res.json())
+        .then(data => {
+
+          window.presentEmployees = data; // Store for sidebar popup lookup
+
+          employeeLayer.clearLayers();
+          let bounds = [];
+
+          data.forEach(emp => {
+             // Only plot on map if GPS coordinates exist
+             if (!emp.has_location) return;
+
+             const status = emp.work_status || 'PRESENT';
+             const statusColor = status === 'COMPLETED' ? '#10b981' : (status === 'IN_PROGRESS' ? '#f59e0b' : '#3b82f6');
+             const pulseAnim = status === 'IN_PROGRESS' ? 'animation: pulse-ring 2s infinite;' : '';
+
+             let statusText = '';
+             if (status === 'ASSIGNED' || status === 'IN_PROGRESS') {
+                 statusText = 'In Progress';
+             } else if (status === 'COMPLETED') {
+                 statusText = 'Completed';
+             } else if (status === 'PRESENT') {
+                 statusText = 'Present';
+             } else {
+                 statusText = status.replace('_', ' ');
+             }
+
+             const iconHtml = `
+                 <div style="position:relative; width:40px; height:40px;">
+                    <div style="position:absolute; inset:-4px; border-radius:50%; border:2px solid ${statusColor}; ${pulseAnim} opacity:0.6;"></div>
+                    <img src="${emp.image || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(emp.name) + '&background=random'}"
+                         style="width:40px; height:40px; border-radius:50%; border:2px solid #fff; object-fit:cover; box-shadow:0 4px 6px rgba(0,0,0,0.3); background:#fff;">
+                    <div style="position:absolute; bottom:0; right:0; width:12px; height:12px; background:${statusColor}; border:2px solid #fff; border-radius:50%;"></div>
+                 </div>
+             `;
+
+             const marker = L.marker([emp.lat, emp.lng], {
+                  icon: L.divIcon({
+                      className: 'custom-emp-pin',
+                      html: iconHtml,
+                      iconSize: [40, 40],
+                      iconAnchor: [20, 20],
+                      popupAnchor: [0, -20]
+                  })
+             }).bindPopup(`
+                <div style="text-align:center; padding:5px; min-width:130px;">
+                   <img src="${emp.image || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(emp.name)}" style="width:40px; height:40px; border-radius:50%; margin-bottom:5px; object-fit:cover;">
+                   <div style="font-weight:bold; font-size:14px; margin-bottom:2px;">${emp.name}</div>
+                   <div style="font-size:11px; color:#9ca3af; margin-bottom:2px; font-weight:500;">📍 ${emp.work_location || 'No Assignment'}</div>
+                   <div style="font-size:11px; color:#6b7280; margin-bottom:4px;">Check-in: ${emp.check_in || '--:--'}</div>
+                   <div>
+                     <span style="background:${statusColor}20; color:${statusColor}; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:bold; border:1px solid ${statusColor}40;">
+                        ${statusText}
+                     </span>
+                   </div>
+                </div>
+             `);
+
+             marker.empId = emp.id;
+             employeeLayer.addLayer(marker);
+             bounds.push([emp.lat, emp.lng]);
+          });
+
+          map.addLayer(employeeLayer);
+
+          // AUTO-ZOOM to employee locations if we have any
+          if (bounds.length > 0) {
+            map.fitBounds(bounds, { padding: [60, 60], maxZoom: 18 });
+          }
+        })
+        .catch(err => console.error("Employee layer error:", err));
+    }
+
+    document.getElementById("employeeLayerToggle")
+      .addEventListener("change", function () {
+        if (this.checked) {
+          loadEmployeeLayer();
+        } else {
+          map.removeLayer(employeeLayer);
+        }
+      });
+
+
+
+
+    const workLayer = L.layerGroup();
+    const workToggle = document.getElementById("workLayerToggle");
+
+    if (!workToggle) {
+      console.error("❌ workLayerToggle checkbox not found");
+    }
+
+    workToggle.addEventListener("change", function () {
+
+      console.log("Work layer toggled:", this.checked);
+
+
+
+
+      if (this.checked) {
+
+        workLayer.clearLayers();
+        map.addLayer(workLayer);
+
+        fetch("{% url 'work_layer_data' %}?officer_id={{ context_official_id }}")
+          .then(r => r.json())
+          .then(data => {
+
+            console.log("Work layer data:", data);
+            if (!data || !data.length) {
+              console.warn("No active work employees");
+              return;
+            }
+
+            const bounds = [];
+
+            data.forEach(emp => {
+
+               const statusColor = emp.work_status === 'COMPLETED' ? '#10b981' : (emp.work_status === 'IN_PROGRESS' ? '#f59e0b' : '#3b82f6');
+               const pulseAnim = emp.work_status === 'IN_PROGRESS' ? 'animation: pulse-ring 2s infinite;' : '';
+               
+               const iconHtml = `
+                 <div style="position:relative; width:40px; height:40px;">
+                    <div style="position:absolute; inset:-4px; border-radius:50%; border:2px solid ${statusColor}; ${pulseAnim} opacity:0.6;"></div>
+                    <img src="${emp.image || 'https://ui-avatars.com/api/?name=' + emp.name + '&background=random'}" 
+                         style="width:40px; height:40px; border-radius:50%; border:2px solid #fff; object-fit:cover; box-shadow:0 4px 6px rgba(0,0,0,0.3); background:#fff;">
+                    <div style="position:absolute; bottom:0; right:0; width:12px; height:12px; background:${statusColor}; border:2px solid #fff; border-radius:50%;"></div>
+                 </div>
+               `;
+
+               const marker = L.marker([emp.lat, emp.lng], {
+                  icon: L.divIcon({
+                      className: 'custom-work-pin',
+                      html: iconHtml,
+                      iconSize: [40, 40],
+                      iconAnchor: [20, 20],
+                      popupAnchor: [0, -20]
+                  })
+               }).bindPopup(`
+                <div style="text-align:center; padding:5px; min-width:120px;">
+                   <img src="${emp.image || 'https://ui-avatars.com/api/?name=' + emp.name}" style="width:40px; height:40px; border-radius:50%; margin-bottom:5px; object-fit:cover;">
+                   <div style="font-weight:bold; font-size:14px; margin-bottom:2px;">${emp.name}</div>
+                   <div style="font-size:11px; color:#9ca3af; margin-bottom:2px; font-weight:500;">📍 ${emp.work_location || 'Unknown'}</div>
+                   <div style="font-size:11px; color:#6b7280; margin-bottom:4px;">Check-in: ${emp.check_in || '--:--'}</div>
+                   <div>
+                     <span style="background:${statusColor}20; color:${statusColor}; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:bold; border:1px solid ${statusColor}40;">
+                       ${emp.work_status === 'ASSIGNED' || emp.work_status === 'IN_PROGRESS' ? 'In Progress' : emp.work_status.replace('_', ' ')}
+                     </span>
+                   </div>
+                </div>
+               `);
+               
+               marker.empId = emp.employee_id;
+               workLayer.addLayer(marker);
+               bounds.push([emp.lat, emp.lng]);
+            });
+
+            if (bounds.length > 1) {
+              map.fitBounds(bounds, { padding: [50, 50], maxZoom: 18 });
+            } else if (bounds.length === 1) {
+              map.setView(bounds[0], 18);
+            }
+
+          })
+          .catch(err => console.error("Work layer error:", err));
+
+      } else {
+        map.removeLayer(workLayer);
+      }
+    });
+
+
+    // --- SPECIAL WORK LAYER ---
+    const specialWorkLayer = L.layerGroup();
+    const specialToggle = document.getElementById("specialWorkLayerToggle");
+
+    if (specialToggle) {
+      specialToggle.addEventListener("change", function () {
+        if (this.checked) {
+          specialWorkLayer.clearLayers();
+          map.addLayer(specialWorkLayer);
+
+          fetch("{% url 'special_work_layer_data' %}?officer_id={{ context_official_id }}")
+            .then(r => r.json())
+            .then(data => {
+              if (data.status !== 'success' || !data.data.length) return;
+
+              const bounds = [];
+              data.data.forEach(work => {
+                const statusColor = work.status === 'SUBMITTED' ? '#f59e0b' : (work.status === 'VERIFIED' ? '#10b981' : '#a855f7');
+                
+                const iconHtml = `
+                  <div style="position:relative; width:45px; height:45px;">
+                    <div style="position:absolute; inset:-4px; border-radius:50%; border:2px solid #a855f7; animation: pulse-ring 2s infinite; opacity:0.6;"></div>
+                    <div style="width:40px; height:40px; border-radius:50%; border:2px solid #fff; background:#a855f7; color:white; display:flex; align-items:center; justify-content:center; font-size:20px; box-shadow:0 4px 6px rgba(0,0,0,0.3);">
+                      🚀
+                    </div>
+                    <div style="position:absolute; bottom:0; right:0; width:14px; height:14px; background:${statusColor}; border:2px solid #fff; border-radius:50%;"></div>
+                  </div>
+                `;
+
+                const marker = L.marker([work.lat, work.lng], {
+                  icon: L.divIcon({
+                    className: 'special-work-pin',
+                    html: iconHtml,
+                    iconSize: [45, 45],
+                    iconAnchor: [22, 22],
+                    popupAnchor: [0, -22]
+                  })
+                }).bindPopup(`
+                  <div style="text-align:center; padding:5px; min-width:150px;">
+                    <div style="font-size:10px; color:#a855f7; font-weight:bold; text-transform:uppercase; letter-spacing:1px;">✨ Special Assignment</div>
+                    <div style="font-weight:bold; font-size:14px; margin:4px 0;">${work.task_type}</div>
+                    <div style="font-size:12px; margin-bottom:4px;">👤 ${work.employee}</div>
+                    <p style="font-size:11px; color:#4b5563; margin-bottom:8px;">${work.description}</p>
+                    <div>
+                      <span style="background:${statusColor}20; color:${statusColor}; padding:3px 8px; border-radius:12px; font-size:10px; font-weight:bold; border:1px solid ${statusColor}40;">
+                        ${work.status.replace('_', ' ')}
+                      </span>
+                    </div>
+                  </div>
+                `);
+
+                specialWorkLayer.addLayer(marker);
+                bounds.push([work.lat, work.lng]);
+              });
+
+              if (bounds.length > 0) {
+                map.fitBounds(bounds, { padding: [50, 50], maxZoom: 18 });
+              }
+            });
+        } else {
+          map.removeLayer(specialWorkLayer);
+        }
+      });
+    }
+
+
+    const attendanceLayer = L.layerGroup();
+    let attendanceMarkers = [];
+
+    {% comment %} function showAttendance() {
+
+      attendanceLayer.clearLayers();
+      attendanceMarkers = [];
+      map.addLayer(attendanceLayer);
+
+      fetch("{% url 'attendance_map_data' %}?officer_id={{ context_official_id }}")
+        .then(r => r.json())
+        .then(data => {
+
+          if (!data || !data.length) {
+            alert("No attendance data available");
+            return;
+          }
+
+          const bounds = [];
+
+          data.forEach(emp => {
+            if (!emp.latitude || !emp.longitude) return;
+
+            const latLng = [emp.latitude, emp.longitude];
+            bounds.push(latLng);
+
+            const marker = L.circleMarker(latLng, {
+              radius: 8,
+              color: emp.status === "PRESENT" ? "green" : "red",
+              fillOpacity: 0.9
+            });
+
+            marker.empData = emp;
+            marker.on("click", () => showAttendanceDetails(emp));
+
+            attendanceLayer.addLayer(marker);
+            attendanceMarkers.push(marker);
+          });
+
+          if (bounds.length === 1) {
+            map.setView(bounds[0], 17);
+          } else {
+            map.fitBounds(bounds, { padding: [60, 60] });
+          }
+        });
+    } {% endcomment %}
+
+    /* =========================================================
+       ATTENDANCE DETAIL PANEL
+    ========================================================= */
+    {% comment %} function showAttendanceDetails(emp) {
+
+      const panel = document.getElementById("attendanceDetailPanel");
+      panel.style.display = "block";
+
+      panel.innerHTML = `
+    <div style="display:flex;justify-content:space-between">
+      <h5>${emp.name}</h5>
+      <button onclick="closeAttendancePanel()">✖</button>
+    </div>
+
+    <div style="text-align:center">
+      <img src="${emp.employee_image || '/static/img/user.png'}"
+           style="width:110px;height:110px;object-fit:cover;border-radius:8px">
+    </div>
+
+    <table class="table table-sm mt-2">
+      <tr><th>Status</th><td>${emp.status}</td></tr>
+      <tr><th>ID</th><td>${emp.employee_id}</td></tr>
+      <tr><th>Cluster</th><td>${emp.cluster || '-'}</td></tr>
+      <tr><th>Check-in</th><td>${emp.check_in || '-'}</td></tr>
+      <tr><th>Check-out</th><td>${emp.check_out || '-'}</td></tr>
+    </table>
+
+    <p id="exactLocation" style="font-size:13px"></p>
+  `;
+
+      fetchAddress(emp.latitude, emp.longitude, addr => {
+        document.getElementById("exactLocation").innerHTML =
+          `<b>Exact Location:</b><br>${addr}`;
+      });
+    }
+
+    function closeAttendancePanel() {
+      document.getElementById("attendanceDetailPanel").style.display = "none";
+    } {% endcomment %}
+
+    /* =========================================================
+       FILTERING
+    ========================================================= */
+    function applyFilters() {
+      const name = document.getElementById("filterName").value.toLowerCase();
+      const status = document.getElementById("filterStatus").value;
+
+      attendanceMarkers.forEach(m => {
+        if (!m.empData) return;
+        const e = m.empData;
+        const okName =
+          (e.name || "").toLowerCase().includes(name) ||
+          String(e.employee_id || "").includes(name);
+        const okStatus = !status || e.status === status;
+
+        if (okName && okStatus) {
+          if (!attendanceLayer.hasLayer(m)) attendanceLayer.addLayer(m);
+        } else {
+          if (attendanceLayer.hasLayer(m)) attendanceLayer.removeLayer(m);
+        }
+      });
+    }
+
+    // Attach Event Listeners
+    const filterNameInput = document.getElementById("filterName");
+    const filterStatusInput = document.getElementById("filterStatus");
+
+    if (filterNameInput) filterNameInput.addEventListener("input", applyFilters);
+    if (filterStatusInput) filterStatusInput.addEventListener("change", applyFilters);
+    /* =========================================================
+       REVERSE GEOCODING
+    ========================================================= */
+    function fetchAddress(lat, lng, cb) {
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+        .then(r => r.json())
+        .then(d => cb(d.display_name || "Unknown location"))
+        .catch(() => cb("Unknown location"));
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      fetch("/official/action-queue-data/")
+        .then(response => response.json())
+        .then(data => {
+          document.getElementById("pendingWorks").textContent = data.pending_works;
+          document.getElementById("rejectedWorks").textContent = data.rejected_works;
+          document.getElementById("absentEmployees").textContent = data.absent_employees;
+          document.getElementById("oldGrievances").textContent = data.old_grievances;
+        })
+        .catch(error => {
+          console.error("Action Queue load error:", error);
+        });
+    });
+
+
+
+    // --- ENHANCED WORKS PANEL LOGIC ---
+
+    // Tab Switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+
+        // Update Buttons
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        // Update Panes
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        const pane = document.getElementById(`tab-${tab}`);
+        if (pane) pane.classList.add('active');
+      });
+    });
+
+    // Reassignment Logic
+    window.openReassignModal = function (taskId, empName) {
+      document.getElementById('reassign-task-id').value = taskId;
+      const nameEl = document.getElementById('current-emp-name');
+      if (nameEl) nameEl.innerText = empName;
+      document.getElementById('reassignModal').style.display = 'flex';
+    };
+
+    window.closeReassignModal = function () {
+      document.getElementById('reassignModal').style.display = 'none';
+    };
+
+    window.executeReassignment = function (newEmpId) {
+      const taskId = document.getElementById('reassign-task-id').value;
+      const formData = new FormData();
+      formData.append('task_id', taskId);
+      formData.append('employee_id', newEmpId);
+      formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+      fetch("{% url 'reassign_work_ajax' %}", {
+        method: 'POST',
+        body: formData
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'success') {
+            alert(data.message);
+            location.reload();
+          } else {
+            alert("Error: " + data.message);
+          }
+        })
+        .catch(err => console.error("Reassign error:", err));
+    };
+
+    // Verification Logic
+    window.handleVerification = function (taskId, action) {
+      let msg = action === 'verify' ? "Verify this work?" : "Reject this work?";
+      if (!confirm(msg)) return;
+
+      const formData = new FormData();
+      formData.append('task_id', taskId);
+      formData.append('action', action);
+      formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+      fetch("{% url 'verify_work_ajax' %}", {
+        method: 'POST',
+        body: formData
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'success') {
+            alert(data.message);
+            location.reload();
+          } else {
+            alert("Error: " + data.message);
+          }
+        })
+        .catch(err => console.error("Verification error:", err));
+    };
+    // Escalation Logic
+    window.openEscalateModal = function (grievanceId, cat) {
+      document.getElementById('escalate-grievance-id').value = grievanceId;
+      document.getElementById('grievance-cat').innerText = cat;
+      document.getElementById('escalateModal').style.display = 'flex';
+    };
+
+    window.closeEscalateModal = function () {
+      document.getElementById('escalateModal').style.display = 'none';
+    };
+
+    window.executeEscalation = function (newEmpId) {
+      const grievanceId = document.getElementById('escalate-grievance-id').value;
+      const formData = new FormData();
+      formData.append('grievance_id', grievanceId);
+      formData.append('employee_id', newEmpId);
+      formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+      fetch("{% url 'escalate_grievance_ajax' %}", {
+        method: 'POST',
+        body: formData
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'success') {
+            alert(data.message);
+            location.reload();
+          } else {
+            alert("Error: " + data.message);
+          }
+        })
+        .catch(err => console.error("Escalation error:", err));
+    };
+  </script>
+  <!-- Fixed Floating Team Card (Premium Design) -->
+  <div id="teamStatsPanel" class="modern-team-card">
+    <div class="card-glass-bg"></div>
+    
+    <div class="mtc-header">
+      <div class="mtc-title">
+        <span class="icon-pulse">👥</span>
+        <span>Team Overview</span>
+      </div>
+      <button class="mtc-close" onclick="toggleTeamPanel()">×</button>
+    </div>
+
+    <div class="mtc-body">
+      <!-- Main Stat Circle -->
+      <div class="mtc-main-stats">
+        <div class="stat-circle-container">
+            <div class="stat-circle">
+            <span class="sc-val">{{ team_stats.present }}</span>
+            <span class="sc-label">Present</span>
+            </div>
+            <svg class="progress-ring" width="80" height="80">
+               <circle class="progress-ring__circle" stroke="#3b82f6" stroke-width="4" fill="transparent" r="36" cx="40" cy="40"/>
+            </svg>
+        </div>
+
+        <div class="stat-meta">
+          <div class="meta-item">
+            <span class="meta-label">Total Staff</span>
+            <span class="meta-val">{{ team_stats.total }}</span>
+          </div>
+          <div class="meta-divider"></div>
+          <div class="meta-item">
+             <span class="meta-label">Absent</span>
+             <span class="meta-val text-red">{{ team_stats.absent }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bars -->
+      <div class="mtc-bars">
+        
+        <div class="bar-group">
+          <div class="bar-info">
+            <span class="bar-label">Active Workforce</span>
+            <span class="bar-val text-yellow">{{ team_stats.working }} / {{ team_stats.total }}</span>
+          </div>
+          <div class="progress-track"> 
+            <!-- Calculate % relative to TOTAL staff -->
+            <div class="progress-fill fill-glow" style="width: {% widthratio team_stats.working team_stats.total 100 %}%"></div>
+          </div>
+          <div class="bar-sub-label">
+             {% widthratio team_stats.working team_stats.total 100 %}% Utilization
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .modern-team-card {
+      position: absolute;
+      top: 300px; 
+      right: 20px;
+      width: 280px;
+      border-radius: 24px;
+      overflow: hidden;
+      z-index: 9999;
+      display: none; 
+      animation: slideInInfo 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+      box-shadow: 
+        0 20px 50px rgba(0, 0, 0, 0.2),
+        0 0 0 1px rgba(255, 255, 255, 0.6),
+        inset 0 0 20px rgba(255, 255, 255, 0.5);
+      background: rgba(240, 249, 255, 0.85); /* Light Blueish White */
+      backdrop-filter: blur(20px);
+    }
+
+    .card-glass-bg {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: -1;
+      background: linear-gradient(135deg, rgba(255,255,255,0.4), rgba(255,255,255,0.1));
+    }
+
+    @keyframes slideInInfo {
+      from { opacity: 0; transform: translateX(30px) scale(0.95); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    .mtc-header {
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(90deg, rgba(59, 130, 246, 0.1), transparent);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .mtc-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e3a8a; /* Dark Blue */
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    
+    .icon-pulse { font-size: 18px; filter: drop-shadow(0 0 5px rgba(59, 130, 246, 0.5)); }
+
+    .mtc-close {
+      background: rgba(0, 0, 0, 0.05);
+      border: none;
+      color: #6b7280;
+      font-size: 18px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .mtc-close:hover { background: rgba(239, 68, 68, 0.1); color: #ef4444; transform: rotate(90deg); }
+
+    .mtc-body {
+      padding: 24px;
+    }
+
+    .mtc-main-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 30px;
+    }
+
+    .stat-circle-container {
+        position: relative;
+        width: 80px;
+        height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .stat-circle {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(59, 130, 246, 0.1);
+    }
+    
+    .progress-ring { position: absolute; transform: rotate(-90deg); }
+    .progress-ring__circle {
+        stroke-dasharray: 226;
+        stroke-dashoffset: calc(226 - (226 * {{team_stats.present}} / {{team_stats.total}}) );
+        transition: stroke-dashoffset 1s ease-in-out;
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 2px rgba(59, 130, 246, 0.5));
+    }
+
+    .sc-val { font-size: 24px; font-weight: 800; color: #1e3a8a; line-height: 1; text-shadow: none; }
+    .sc-label { font-size: 8px; text-transform: uppercase; color: #64748b; font-weight: 700; margin-top: 4px; letter-spacing: 1px; }
+
+    .stat-meta {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-left: 20px;
+      background: rgba(255, 255, 255, 0.4);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(59, 130, 246, 0.1);
+    }
+
+    .meta-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    
+    .meta-divider { height: 1px; background: rgba(0,0,0,0.05); width: 100%; }
+
+    .meta-label { color: #64748b; font-weight: 600; }
+    .meta-val { font-weight: 700; color: #334155; }
+    .text-red { color: #ef4444; text-shadow: none; }
+    .text-yellow { color: #f59e0b; text-shadow: none; }
+
+    .mtc-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .bar-group { display: flex; flex-direction: column; gap: 8px; }
+    
+    .bar-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+    }
+    
+    .bar-val { font-family: 'Courier New', monospace; letter-spacing: -0.5px; color: #1e3a8a; }
+    
+    .bar-sub-label {
+        font-size: 10px; color: #94a3b8; text-align: right; margin-top: 2px;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+      border: none;
+    }
+
+    .progress-fill { 
+        height: 100%; 
+        border-radius: 6px; 
+        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .progress-fill::after {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; bottom: 0; right: 0;
+        background: linear-gradient(
+            45deg, 
+            rgba(255,255,255,0.1) 25%, 
+            transparent 25%, 
+            transparent 50%, 
+            rgba(255,255,255,0.1) 50%, 
+            rgba(255,255,255,0.1) 75%, 
+            transparent 75%, 
+            transparent
+        );
+        background-size: 20px 20px;
+        animation: stripe-move 2s linear infinite;
+    }
+    
+    @keyframes stripe-move {
+        0% { background-position: 0 0; }
+        100% { background-position: 40px 40px; }
+    }
+    
+    .fill-glow { 
+        background: linear-gradient(90deg, #f59e0b, #fbbf24); 
+        box-shadow: 0 0 15px rgba(245, 158, 11, 0.5); 
+    }
+
+  </style>
+
+  <script>
+    function toggleTeamPanel() {
+      const panel = document.getElementById('teamStatsPanel');
+      if (panel.style.display === 'none' || panel.style.display === '') {
+        panel.style.display = 'block';
+      } else {
+        panel.style.display = 'none';
+      }
+    }
+  </script>
+  <!-- ATTENDANCE SIDEBAR -->
+  <div id="attendanceSidebar" class="att-sidebar">
+    <div class="att-header">
+      <span>Attendance Register</span>
+      <button class="att-close" onclick="toggleAttendanceSidebar()">×</button>
+    </div>
+    
+    <div class="att-tabs">
+      <div class="att-tab active" onclick="switchAttTab('present')">Present ({{ team_stats.present }})</div>
+      <div class="att-tab" onclick="switchAttTab('absent')">Absent ({{ team_stats.absent }})</div>
+      <div class="att-tab" onclick="switchAttTab('leave')">On Leave ({{ team_stats.leave }})</div>
+    </div>
+
+    <div class="att-content">
+      <!-- Present List -->
+      <div id="tab-present" class="att-pane active">
+        <ul class="emp-list">
+          {% for emp in present_employees_list %}
+          <li class="emp-item" onclick="focusEmployee({{ emp.id }})">
+            <div class="emp-avatar-small">
+              <img src="{{ emp.image }}" alt="img">
+            </div>
+            <div class="emp-info">
+              <div class="emp-name">{{ emp.name }}</div>
+              <div class="emp-status">Check-in: {{ emp.check_in }}</div>
+            </div>
+            <div class="emp-arrow">→</div>
+          </li>
+          {% empty %}
+          <div class="p-4 text-center text-gray-500">No active attendance today.</div>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <!-- Absent List -->
+      <div id="tab-absent" class="att-pane">
+        <ul class="emp-list">
+          {% for emp in absent_employees_list %}
+          <li class="emp-item no-hover">
+            <div class="emp-avatar-small placeholder">?</div>
+            <div class="emp-info">
+              <div class="emp-name text-red-400">{{ emp.name }}</div>
+              <div class="emp-status text-gray-500">{{ emp.department|default:"staff" }}</div>
+            </div>
+          </li>
+          {% empty %}
+          <div class="p-4 text-center text-gray-500">Everyone is present!</div>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <!-- Leave List -->
+      <div id="tab-leave" class="att-pane">
+        <ul class="emp-list">
+          {% for emp in leave_employees_list %}
+          <li class="emp-item no-hover">
+            <div class="emp-avatar-small">
+                <img src="{{ emp.image }}" alt="img">
+            </div>
+            <div class="emp-info">
+              <div class="emp-name text-blue-400">{{ emp.name }}</div>
+              <div class="emp-status text-gray-500">Approved Leave</div>
+            </div>
+          </li>
+          {% empty %}
+          <div class="p-4 text-center text-gray-500">No leave records.</div>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOVABLE DETAILED POPUP CARD -->
+  <!-- MOVABLE DETAILED POPUP CARD -->
+  <div id="empPopupCard" class="emp-popup-card">
+    <div class="ep-header" id="epHeader">
+       <span>Employee Details</span>
+       <button class="ep-close" onclick="closeEmpPopup()">×</button>
+    </div>
+    <div class="ep-body">
+      <div class="ep-profile">
+        <img id="epImage" src="" alt="Profile">
+        <div class="ep-main-info">
+          <h4 id="epName" class="ep-name">Name</h4>
+          <span id="epPhone" class="ep-phone">Phone</span>
+          <span id="epDept" class="ep-dept" style="font-size:11px;color:#64748b;display:block;margin-top:2px;">Dept</span>
+        </div>
+      </div>
+      
+      <div class="ep-divider"></div>
+      
+      <!-- Work Info Grid -->
+      <div class="ep-grid">
+        <!-- Row 1: Ward + Ward No | Status -->
+        <div class="ep-item">
+          <label>Ward</label>
+          <span id="epWard" class="ep-val" style="font-weight:700;">-</span>
+          <span style="font-size:10px;color:#94a3b8;">Ward No: <strong id="epWardNo">-</strong></span>
+        </div>
+        <div class="ep-item">
+          <label>Status</label>
+          <span id="epStatus" class="ep-val badge-status">Present</span>
+        </div>
+        <div id="epSpecialContainer" class="ep-item" style="display:none;">
+          <label>Special Task</label>
+          <span id="epSpecialStatus" class="ep-val badge-status" style="background:rgba(168,85,247,0.1); color:#a855f7; border:1px solid #a855f7;">Active</span>
+          <div id="epSpecialType" style="font-size:10px; color:#6b7280;"></div>
+        </div>
+        
+        <!-- Row 2: Login Time | Login Location -->
+        <div class="ep-item">
+          <label>Login Time</label>
+          <span id="epCheckIn" class="ep-val">-</span>
+        </div>
+        <div class="ep-item">
+          <label>Login Location</label>
+          <span id="epLocation" class="ep-val text-xs text-wrap">Fetching...</span>
+        </div>
+
+        <!-- Row 3: Work Type | Task Type -->
+        <div class="ep-item">
+          <label>Work Type</label>
+          <span id="epWorkType" class="ep-val" style="font-size:12px;">-</span>
+        </div>
+        <div class="ep-item">
+          <label>Task Type</label>
+          <span id="epTaskType" class="ep-val" style="font-size:12px;">-</span>
+        </div>
+
+        <!-- Row 4: Current Assignment (full width) -->
+        <div class="ep-item full-width">
+          <label>Current Assignment</label>
+          <span id="epTask" class="ep-val highlight">No Task Assigned</span>
+        </div>
+        
+        <!-- Row 5: Expected Completion | Delay Info -->
+        <div class="ep-item">
+          <label>Expected Completion</label>
+          <span id="epExpected" class="ep-val">-</span>
+        </div>
+        <div class="ep-item">
+          <label>Delay Info</label>
+          <span id="epDelay" class="ep-val text-red">No Delay</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* Sidebar Styles */
+    /* Sidebar Styles */
+    /* Attendance Sidebar - Redesigned to match Team Card */
+    /* Attendance Sliding Side Panel (Redesigned) */
+    .att-sidebar {
+      position: fixed; 
+      top: 155px; /* Sits below the header/summary bar */
+      right: 0;
+      bottom: 0;
+      width: 450px; /* Fixed width for better list readability, approx 30% on desktop */
+      min-width: 320px;
+      max-width: 90vw;
+      background: rgba(240, 249, 255, 0.95); /* Light Glass Theme */
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow: -10px 0 40px rgba(0, 0, 0, 0.2);
+      border-radius: 20px 0 0 20px;
+      
+      transform: translateX(120%);
+      transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 10000; 
+      display: flex; /* Always flex, visibility controlled by transform */
+      flex-direction: column;
+      overflow: hidden;
+    }
+    
+    .att-sidebar.active {
+      transform: translateX(0);
+    }
+
+    /* Remove old animation since we use transition */
+    /* @keyframes slideInSide { ... } */
+
+    .att-header {
+      padding: 18px 24px;
+      background: linear-gradient(90deg, rgba(22, 163, 74, 0.2), transparent);
+      border-bottom: 1px solid rgba(22, 163, 74, 0.1);
+      color: #15803d;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-size: 14px;
+    }
+    .att-close { 
+        background: rgba(0,0,0,0.05); 
+        border: none; 
+        color: #64748b; 
+        width: 28px; height: 28px; border-radius: 50%; 
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; 
+        transition: all 0.2s;
+    }
+    .att-close:hover { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+    .att-tabs { display: flex; border-bottom: 1px solid rgba(0,0,0,0.05); padding: 0 10px; background: rgba(255,255,255,0.3); }
+    .att-tab { 
+      flex: 1; 
+      padding: 12px 4px; 
+      text-align: center; 
+      font-size: 11px; 
+      font-weight: 600;
+      color: #64748b; 
+      cursor: pointer; 
+      transition: all 0.2s; 
+      border-bottom: 2px solid transparent;
+    }
+    .att-tab:hover { color: #1e3a8a; background: rgba(255,255,255,0.5); }
+    .att-tab.active { color: #2563eb; border-bottom-color: #2563eb; background: linear-gradient(to bottom, transparent, rgba(37, 99, 235, 0.05)); }
+
+    .att-content { 
+      flex: 1; 
+      overflow-y: auto; 
+      max-height: 380px; 
+      scrollbar-width: thin; 
+      scrollbar-color: #cbd5e1 transparent;
+    }
+    .att-content::-webkit-scrollbar { width: 4px; }
+    .att-content::-webkit-scrollbar-track { background: transparent; }
+    .att-content::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 2px; }
+    .att-content::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+    .att-pane { display: none; }
+    .att-pane.active { display: block; }
+    
+    .emp-list { padding: 0; margin: 0; list-style: none; }
+    .emp-item {
+      display: flex;
+      align-items: center;
+      padding: 10px 15px;
+      border-bottom: 1px solid rgba(0,0,0,0.03);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .emp-item:hover { background: rgba(59, 130, 246, 0.05); }
+    .emp-item.no-hover { cursor: default; }
+    .emp-item.no-hover:hover { background: transparent; }
+    
+    .emp-avatar-small {
+      width: 32px; height: 32px; border-radius: 50%; overflow: hidden; margin-right: 12px;
+      background: #f1f5f9; border: 1px solid #e2e8f0;
+      display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 10px; font-weight: 700;
+    }
+    .emp-avatar-small img { width: 100%; height: 100%; object-fit: cover; }
+    
+    .emp-info { flex: 1; }
+    .emp-name { font-size: 13px; font-weight: 600; color: #1e293b; }
+    .emp-status { font-size: 11px; color: #64748b; margin-top: 1px; }
+    .emp-arrow { color: #cbd5e1; font-size: 14px; opacity: 0; transform: translateX(-5px); transition: all 0.2s; }
+    .emp-item:hover .emp-arrow { opacity: 1; transform: translateX(0); }
+    .emp-arrow { font-size: 10px; color: #60a5fa; opacity: 0; transform: translateX(-5px); transition: all 0.2s; }
+    .emp-item:hover .emp-arrow { opacity: 1; transform: translateX(0); }
+
+    /* Popup Card Styles (Redesigned Light) */
+    .emp-popup-card {
+      position: absolute;
+      top: 150px;
+      left: 20px; /* Positioned left to avoid covering center map */
+      width: 320px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+      z-index: 4000;
+      overflow: hidden;
+      display: none; 
+      backdrop-filter: blur(15px);
+      animation: popIn 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+    @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .ep-header {
+      padding: 12px 20px;
+      background: linear-gradient(90deg, rgba(22, 163, 74, 0.15), transparent);
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      color: #15803d;
+      font-weight: 700;
+      cursor: grab;
+      display: flex; justify-content: space-between; align-items: center;
+      text-transform: uppercase; font-size: 13px; letter-spacing: 0.5px;
+    }
+    .ep-header:active { cursor: grabbing; }
+    .ep-close { background:none; border:none; color:#64748b; font-size:22px; cursor:pointer; }
+    .ep-close:hover { color:#ef4444; }
+    
+    .ep-body { padding: 20px; }
+    .ep-profile { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+    .ep-profile img { width: 50px; height: 50px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.1); object-fit: cover; }
+    .ep-name { margin: 0; font-size: 15px; color: #1e293b; font-weight: 700; }
+    .ep-phone { font-size: 11px; color: #64748b; display: block; margin-top: 2px; }
+    
+    .ep-divider { height: 1px; background: rgba(0,0,0,0.05); margin: 15px 0; }
+    
+    .ep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; row-gap: 16px; }
+    .ep-item { display: flex; flex-direction: column; }
+    .ep-item.full-width { grid-column: span 2; }
+    .ep-item label { font-size: 10px; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px; font-weight: 600; letter-spacing: 0.5px; }
+    .ep-val { font-size: 12px; color: #334155; font-weight: 600; }
+    .ep-val.highlight { color: #1e3a8a; }
+    .badge-status { 
+      background: rgba(16, 185, 129, 0.2); color: #34d399; 
+      padding: 2px 6px; border-radius: 4px; display: inline-block; width: fit-content;
+    }
+  </style>
+
+  <script>
+    // --- SIDEBAR & POPUP LOGIC ---
+    
+    // Global Data - Initialize from Django template
+    // This ensures focusEmployee works even before layer is toggled
+    window.presentEmployees = {{ present_employees_json|default:"[]"|safe }};
+
+    function toggleAttendanceSidebar() {
+      const sb = document.getElementById('attendanceSidebar');
+      sb.classList.toggle('active');
+        
+      if(sb.classList.contains('active')) {
+        // Auto-enable Employee Layer
+        const layerToggle = document.getElementById('employeeLayerToggle');
+        if(layerToggle && !layerToggle.checked) {
+          layerToggle.checked = true;
+          // Trigger change event to load layer
+          const event = new Event('change');
+          layerToggle.dispatchEvent(event);
+        }
+      }
+    }
+
+    function switchAttTab(tab) {
+      // Update Tab Buttons
+      document.querySelectorAll('.att-tab').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      
+      // Update Content Panes
+      document.querySelectorAll('.att-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+    }
+
+    async function focusEmployee(empId) {
+      // Use cached data for map positioning only
+      const empBasic = window.presentEmployees ? window.presentEmployees.find(e => e.id == empId) : null;
+
+      // 1. Ensure Employee Layer is ON
+      const layerToggle = document.getElementById('employeeLayerToggle');
+      if(layerToggle && !layerToggle.checked) {
+        layerToggle.checked = true;
+        const event = new Event('change');
+        layerToggle.dispatchEvent(event);
+      }
+
+      // 2. Zoom Map (use cached lat/lng)
+      if(empBasic && empBasic.lat && empBasic.lng) {
+        map.flyTo([empBasic.lat, empBasic.lng], 18, { animate: true, duration: 1.5 });
+      }
+
+      // 3. Highlight Marker
+      if(typeof employeeLayer !== 'undefined') {
+        employeeLayer.eachLayer(function(layer) {
+            const el = layer.getElement();
+            if(el) {
+               const inner = el.querySelector('div'); 
+               if(inner) { 
+                   inner.style.transform = 'scale(1)';
+                   inner.style.transition = 'transform 0.3s';
+                   el.style.zIndex = 'auto';
+               }
+            }
+            if(layer.empId == empId) {
+               const el2 = layer.getElement();
+               if(el2) {
+                   const inner2 = el2.querySelector('div');
+                   if(inner2) { inner2.style.transform = 'scale(1.5)'; el2.style.zIndex = 1000; }
+               }
+               layer.openPopup(); 
+            }
+        });
+      }
+      
+      // 4. Show Popup with Loading State
+      const pc = document.getElementById('empPopupCard');
+      if(!pc) return;
+      pc.style.display = 'block';
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if(el) el.textContent = val || '-'; };
+      const setImg = (id, val) => { const el = document.getElementById(id); if(el) el.src = val || '/static/images/default_user.png'; };
+
+      // Show loading placeholders
+      setTxt('epName', 'Loading...');
+      setTxt('epPhone', '...');
+      setTxt('epDept', '...');
+      setTxt('epWard', '...');
+      setTxt('epWardNo', '...');
+      setTxt('epCheckIn', '...');
+      setTxt('epLocation', '...');
+      setTxt('epWorkType', '...');
+      setTxt('epTaskType', '...');
+      setTxt('epTask', '...');
+      setTxt('epExpected', '...');
+      setTxt('epDelay', '...');
+
+      // 5. Fetch LIVE data from API
+      try {
+        const res = await fetch(`/official/api/employee/${empId}/popup/`);
+        if(!res.ok) throw new Error('API error');
+        const emp = await res.json();
+
+        setImg('epImage', emp.image);
+        setTxt('epName', emp.name);
+        setTxt('epPhone', emp.phone || 'N/A');
+        setTxt('epDept', emp.department || '-');
+        setTxt('epWard', emp.ward || 'Ward Not Assigned');
+        setTxt('epWardNo', emp.ward_no || '-');
+
+        // Status with color coding
+        const statusEl = document.getElementById('epStatus');
+        if(statusEl) {
+          const statusMap = {
+            'ASSIGNED':    { text: 'In Progress', bg: 'rgba(59,130,246,0.15)',  color: '#2563eb' },
+            'IN_PROGRESS': { text: 'In Progress', bg: 'rgba(59,130,246,0.15)',  color: '#2563eb' },
+            'COMPLETED':   { text: 'Completed',   bg: 'rgba(22,163,74,0.15)',   color: '#15803d' },
+            'BLOCKED':     { text: 'Blocked',      bg: 'rgba(239,68,68,0.15)',   color: '#dc2626' },
+            'PRESENT':     { text: 'Present',      bg: 'rgba(22,163,74,0.15)',   color: '#15803d' },
+          };
+          const s = statusMap[emp.work_status] || { text: emp.work_status || 'Present', bg: 'rgba(22,163,74,0.15)', color: '#15803d' };
+          statusEl.textContent = s.text;
+          statusEl.style.background = s.bg;
+          statusEl.style.color = s.color;
+        }
+        
+        // Special Work Logic
+        const specContainer = document.getElementById('epSpecialContainer');
+        const specStatus = document.getElementById('epSpecialStatus');
+        const specType = document.getElementById('epSpecialType');
+        
+        if(emp.has_special_work) {
+          specContainer.style.display = 'block';
+          specStatus.textContent = emp.special_work_status.replace('_', ' ');
+          specType.textContent = emp.special_work_type || 'Special Duty';
+        } else {
+          specContainer.style.display = 'none';
+        }
+
+        setTxt('epCheckIn', emp.check_in || 'Not Logged In');
+        setTxt('epLocation', emp.work_location || 'GPS Not Captured');
+        setTxt('epWorkType', emp.work_type || '-');
+        setTxt('epTaskType', emp.task_type || '-');
+        setTxt('epTask', emp.task_name || 'No Active Assignment');
+        setTxt('epExpected', emp.expected_accept_time || '-');
+
+        // Delay with color coding
+        const delayEl = document.getElementById('epDelay');
+        if(delayEl) {
+          const delayVal = emp.delay_info || 'No Delay';
+          delayEl.textContent = delayVal;
+          if(delayVal.startsWith('Delayed')) {
+            delayEl.style.color = '#dc2626'; delayEl.style.fontWeight = '700';
+          } else if(delayVal === 'On Track') {
+            delayEl.style.color = '#15803d'; delayEl.style.fontWeight = '700';
+          } else {
+            delayEl.style.color = '#64748b'; delayEl.style.fontWeight = '600';
+          }
+        }
+
+      } catch(err) {
+        console.error('Popup fetch error:', err);
+        setTxt('epName', empBasic ? empBasic.name : 'Error loading');
+        setTxt('epWard', 'Could not load data');
+      }
+    }
+
+    function closeEmpPopup() {
+      document.getElementById('empPopupCard').style.display = 'none';
+    }
+
+    // --- DRAGGABLE LOGIC ---
+    const elmnt = document.getElementById("empPopupCard");
+    const header = document.getElementById("epHeader");
+    
+    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+    
+    header.onmousedown = dragMouseDown;
+
+    function dragMouseDown(e) {
+      e = e || window.event;
+      e.preventDefault();
+      // get the mouse cursor position at startup:
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+      document.onmouseup = closeDragElement;
+      document.onmousemove = elementDrag;
+    }
+
+    function elementDrag(e) {
+      e = e || window.event;
+      e.preventDefault();
+      // calculate the new cursor position:
+      pos1 = pos3 - e.clientX;
+      pos2 = pos4 - e.clientY;
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+      // set the element's new position:
+      elmnt.style.top = (elmnt.offsetTop - pos2) + "px";
+      elmnt.style.left = (elmnt.offsetLeft - pos1) + "px";
+    }
+
+    // --- WORK MAP FOCUS LOGIC ---
+    window.focusWorkMap = function(empId) {
+       // Ensure Work Layer is active
+       const toggle = document.getElementById('workLayerToggle');
+       if(toggle && !toggle.checked) {
+          toggle.checked = true;
+          toggle.dispatchEvent(new Event('change'));
+          // Delay to let layer load
+          setTimeout(() => focusWorkMap(empId), 500); 
+          return;
+       }
+       
+       if(typeof workLayer === 'undefined') return;
+       let found = false;
+       
+       workLayer.eachLayer(layer => {
+          if(layer.empId == empId) {
+             found = true;
+             map.flyTo(layer.getLatLng(), 18, {
+                animate: true,
+                duration: 1.5
+             });
+             layer.openPopup();
+          }
+       });
+       
+       if(!found && toggle.checked) {
+          console.warn("Marker for empId " + empId + " not found in workLayer");
+       }
+    };
+
+    function closeDragElement() {
+      // stop moving when mouse button is released:
+      document.onmouseup = null;
+      document.onmousemove = null;
+    }
+  </script>
+  <script>
+    // Force reset of layer toggles on reload to OFF (except Cluster)
+    // Force reset of layer toggles on reload to OFF (except Employee)
+    window.addEventListener('load', function() {
+        const togglesToReset = [
+            'cluster-toggle',
+            'workLayerToggle',
+            'grievance-toggle',
+            'ward-toggle',
+            'boundary-toggle',
+            'area-toggle'
+        ];
+
+        togglesToReset.forEach(id => {
+            const el = document.getElementById(id);
+            if(el) { el.checked = false; }
+        });
+
+        // Auto-enable and load Employee Layer on page open
+        const empToggle = document.getElementById('employeeLayerToggle');
+        if(empToggle) {
+            empToggle.checked = true;
+            // Call the function directly - more reliable than event dispatch
+            if(typeof loadEmployeeLayer === 'function') {
+                loadEmployeeLayer();
+            }
+        }
+    });
+  </script>
+  <!-- Verify Side Panel -->
+  <style>
+    /* ===== VERIFY SIDEBAR — Light Glassmorphism Green Theme ===== */
+    .verify-sidebar {
+      position: absolute;
+      top: 160px;
+      right: 5px;
+      bottom: 5px;
+      width: 550px;
+      min-width: 300px;
+      max-width: 90vw;
+      background: rgba(240, 249, 255, 0.95);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 20px 0 0 20px;
+      box-shadow: -10px 0 40px rgba(0, 0, 0, 0.2);
+      z-index: 2000;
+      transform: translateX(120%);
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Global Panel Fix */
+    .att-sidebar {
+        top: 200px !important;
+        bottom: 20px !important;
+    }
+    .works-panel {
+        top: 1px !important;
+        bottom: 20px !important;
+    }
+
+    .verify-sidebar.active {
+      transform: translateX(0);
+    }
+
+    /* Header */
+    .verify-sidebar-header {
+      padding: 16px 20px;
+      background: linear-gradient(90deg, rgba(22, 163, 74, 0.2), transparent);
+      border-bottom: 1px solid rgba(22, 163, 74, 0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .verify-sidebar-title {
+      margin: 0;
+      color: #15803d;
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .verify-sidebar-close {
+      background: rgba(0,0,0,0.05);
+      border: none;
+      color: #64748b;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+      transition: all 0.2s;
+    }
+    .verify-sidebar-close:hover { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+
+    /* Scrollable content area */
+    #verifyContent {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 20px;
+      scrollbar-width: thin;
+      scrollbar-color: #86efac transparent;
+    }
+    #verifyContent::-webkit-scrollbar { width: 5px; }
+    #verifyContent::-webkit-scrollbar-track { background: transparent; }
+    #verifyContent::-webkit-scrollbar-thumb { background: #86efac; border-radius: 3px; }
+
+    /* Content Overrides — keep content readable on light bg */
+    .verify-sidebar .container { padding: 12px !important; color: #1f2937; max-width: 100%; }
+    .verify-sidebar h3 { font-size: 1.1rem; margin-bottom: 12px; color: #15803d; text-shadow: none; text-align: center; font-weight: 700; letter-spacing: 1px; }
+
+    /* Submission cards */
+    .verify-section {
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(22, 163, 74, 0.15);
+        border-radius: 12px;
+        padding: 14px;
+        margin-bottom: 14px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        transition: box-shadow 0.2s;
+    }
+    .verify-section:hover { box-shadow: 0 4px 16px rgba(22, 163, 74, 0.12); }
+
+    .verify-header {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 10px;
+        border-bottom: 1px solid rgba(22, 163, 74, 0.1);
+        padding-bottom: 8px;
+    }
+    .verify-emp-name { font-weight: 700; color: #15803d; font-size: 14px; }
+
+    .verify-img-grid { display: flex; gap: 10px; margin-bottom: 10px; }
+    .verify-img-wrap {
+        position: relative; width: 70px; height: 70px; border-radius: 8px; overflow: hidden; cursor: pointer;
+        border: 1px solid rgba(22, 163, 74, 0.2);
+        box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    .verify-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.2s; }
+    .verify-img-wrap:hover img { transform: scale(1.1); }
+    .verify-img-overlay {
+        position: absolute; top:0; left:0; right:0; bottom:0;
+        background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center;
+        opacity: 0; transition: opacity 0.2s;
+    }
+    .verify-img-wrap:hover .verify-img-overlay { opacity: 1; }
+
+    .verify-details { font-size: 0.85rem; color: #374151; margin-bottom: 10px; }
+    .verify-details div { margin-bottom: 4px; }
+    .verify-label { color: #6b7280; font-weight: 600; margin-right: 5px; }
+
+    .verify-map { height: 120px; width: 100%; border-radius: 8px; margin-bottom: 10px; border: 1px solid rgba(22, 163, 74, 0.15); }
+
+    .verify-actions { display: flex; flex-direction: column; gap: 8px; }
+    .verify-note {
+        background: rgba(255,255,255,0.7);
+        border: 1px solid rgba(22, 163, 74, 0.2);
+        color: #1f2937;
+        font-size: 0.85rem;
+        border-radius: 6px;
+        padding: 8px;
+        width: 100%;
+    }
+    .verify-note:focus { outline: none; border-color: rgba(22, 163, 74, 0.5); box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.08); }
+    .verify-btn-group { display: flex; flex-direction: column; gap: 5px; }
+
+    /* Lightbox */
+    #verifyLightbox {
+        position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+        background: rgba(0,0,0,0.95); z-index: 100000;
+        display: none; justify-content: center; align-items: center;
+    }
+    #verifyLightbox.active { display: flex; }
+    #verifyLightbox img { max-width: 90%; max-height: 90%; border-radius: 4px; box-shadow: 0 0 50px rgba(0,0,0,0.5); }
+    #verifyLightboxClose { position: absolute; top: 20px; right: 30px; color: #fff; font-size: 40px; cursor: pointer; }
+
+    /* Inner content overrides for light theme */
+    .verify-sidebar .task-header { background: rgba(22,163,74,0.08); border-bottom: 1px solid rgba(22,163,74,0.1); color: #15803d; padding: 10px 15px; border-radius: 8px 8px 0 0; }
+    .verify-sidebar .task-body { padding: 15px; color: #1f2937; }
+    .verify-sidebar .info-label { color: #6b7280; font-weight: 600; }
+    .verify-sidebar .action-bar { background: rgba(22,163,74,0.05); border-top: 1px solid rgba(22,163,74,0.1); text-align: right; padding: 10px 15px; }
+    .verify-sidebar .map-box { height: 150px; border-radius: 8px; margin-top: 0; border: 1px solid rgba(22,163,74,0.15); }
+    .verify-sidebar .d-flex.justify-content-end.mb-3 { display: none !important; }
+    .verify-sidebar .no-tasks { color: #6b7280; text-align: center; padding: 30px 0; }
+  </style>
+
+  <div id="verifyPanel" class="verify-sidebar">
+    <div class="verify-sidebar-header">
+        <h4 class="verify-sidebar-title">✅ Work Submissions</h4>
+        <button class="verify-sidebar-close" onclick="toggleVerifyPanel()">✖</button>
+    </div>
+    <div id="verifyContent" style="flex:1; overflow-y:auto; padding-bottom: 20px;">
+        <div style="text-align:center; padding:40px; color:#6b7280;">Loading submissions...</div>
+    </div>
+  </div>
+
+  <script>
+    async function toggleVerifyPanel() {
+        const p = document.getElementById('verifyPanel');
+        if(p.classList.contains('active')) {
+            p.classList.remove('active');
+            return;
+        }
+        
+        // Open
+        p.classList.add('active');
+        
+        // Close other panels if needed
+        const attSidebar = document.getElementById('attendanceSidebar');
+        if(attSidebar && attSidebar.style.display === 'flex') attSidebar.style.display = 'none';
+        
+        // Load content
+        const container = document.getElementById('verifyContent');
+        container.innerHTML = '<div style="text-align:center; padding:40px; color:#9ca3af;">Loading submissions...</div>';
+        
+        try {
+            // Add a timestamp to bypass browser caching which might be keeping an old empty response
+            const url = "{% url 'verify_submissions' %}?officer_id={{ context_official_id }}&_t=" + new Date().getTime();
+            const res = await fetch(url, { cache: "no-store" });
+            const text = await res.text();
+            const doc = new DOMParser().parseFromString(text, 'text/html');
+            const content = doc.querySelector('.container');
+            
+            if(content) {
+                container.innerHTML = '';
+                container.appendChild(content);
+
+                // Initialize Maps
+                const maps = container.querySelectorAll('.verify-map');
+                setTimeout(() => {
+                    maps.forEach(m => {
+                        const id = m.id;
+                        const lat = m.getAttribute('data-lat');
+                        const lng = m.getAttribute('data-lng');
+                        if(id && lat && lng) {
+                            try {
+                                const lmap = L.map(id, { zoomControl: false, attributionControl: false }).setView([lat, lng], 17);
+                                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(lmap);
+                                L.marker([lat, lng]).addTo(lmap);
+                                setTimeout(() => lmap.invalidateSize(), 100); // Ensure size is recalculated
+                            } catch(e) { console.warn("Map init error:", e); }
+                        }
+                    });
+                }, 500); // Wait for sidebar transition (400ms) to finish
+            } else {
+                container.innerHTML = '<div style="color:#ef4444; text-align:center; padding:20px;">Error loading content.</div>';
+            }
+        } catch(err) {
+            console.error(err);
+            container.innerHTML = '<div style="color:#ef4444; text-align:center; padding:20px;">Error loading content.</div>';
+        }
+    }
+  </script>
+  <!-- Lightbox Overlay -->
+  <div id="verifyLightbox">
+      <span id="verifyLightboxClose" onclick="closeVerifyLightbox()">&times;</span>
+      <img id="verifyLightboxImg" src="">
+  </div>
+
+  <script>
+    function openVerifyLightbox(src) {
+        document.getElementById('verifyLightboxImg').src = src;
+        document.getElementById('verifyLightbox').classList.add('active');
+    }
+    function closeVerifyLightbox() {
+        document.getElementById('verifyLightbox').classList.remove('active');
+    }
+
+    async function submitVerifyAction(taskId, actionUrl) {
+        // Find the specific container
+        const btn = event.target.closest('button'); // Works if initiated by click
+        const section = btn.closest('.verify-section');
+        const remarksInput = section.querySelector('textarea[name="remarks"]');
+        const remarks = remarksInput ? remarksInput.value : '';
+        
+        // Determine action from button or hardcode?
+        // Wait, the calling logic passes URL. But we need ACTION param (verify/flag).
+        // Let's assume actionUrl IS the endpoint, but we need to pass 'action' key in body?
+        // No, verifying view logic: checks request.POST.get("action").
+        
+        // So I need to pass 'action' value.
+        // Let's refactor: submitVerifyAction(taskId, actionType, url)
+        
+    }
+    async function executeTaskAction(btnElement, taskId, actionType, url) {
+        const remarksEl = document.getElementById('remarks-' + taskId);
+        const remarks = remarksEl ? remarksEl.value : '';
+        
+        if(actionType === 'flag' && !remarks) {
+            alert("Please provide remarks/reason for rejection.");
+            return;
+        }
+
+        if(!confirm(`Are you sure you want to ${actionType === 'verify' ? 'approve' : 'reject'} this routine task?`)) return;
+
+        const csrfEl = document.querySelector('[name=csrfmiddlewaretoken]');
+        if(!csrfEl) {
+            alert("Security Error: CSRF Token not found. Please reload the page.");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('action', actionType);
+        formData.append('remarks', remarks);
+        formData.append('is_ajax', 'true');
+        formData.append('csrfmiddlewaretoken', csrfEl.value);
+
+        const originalHtml = btnElement.innerHTML;
+        btnElement.disabled = true;
+        btnElement.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData
+            });
+            
+            const data = await res.json();
+            console.log("Routine Action Response:", data);
+            
+            if(res.ok && data.status === 'success') {
+                const section = document.getElementById('task-section-' + taskId);
+                if(section) {
+                    section.style.transform = 'translateX(50px)';
+                    section.style.opacity = '0';
+                    section.style.transition = 'all 0.4s ease';
+                    
+                    setTimeout(() => {
+                        section.remove();
+                        checkEmptyVerifications();
+                    }, 400);
+                } else {
+                    location.reload();
+                }
+            } else {
+                alert("Error: " + (data.message || "Server error. Please try again."));
+                btnElement.disabled = false;
+                btnElement.innerHTML = originalHtml;
+            }
+        } catch(e) {
+            console.error("Routine Action Error:", e);
+            alert("Network error. Please check your connection.");
+            btnElement.disabled = false;
+            btnElement.innerHTML = originalHtml;
+        }
+    }
+
+    async function handleSpecialAction(btnElement, subId, action) {
+        const remarksEl = document.getElementById('spec-remarks-' + subId);
+        const remarks = remarksEl ? remarksEl.value : '';
+        
+        if(action === 'reject' && !remarks) {
+            alert("Please provide a reason for rejection in the remarks box.");
+            return;
+        }
+
+        if(!confirm(`Are you sure you want to ${action} this special task?`)) return;
+
+        const csrfEl = document.querySelector('[name=csrfmiddlewaretoken]');
+        if(!csrfEl) {
+            alert("Security Error: CSRF Token not found. Please reload the page.");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('action', action);
+        formData.append('remarks', remarks);
+        formData.append('csrfmiddlewaretoken', csrfEl.value);
+
+        const originalHtml = btnElement.innerHTML;
+        btnElement.disabled = true;
+        btnElement.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        try {
+            const res = await fetch(`/special/verify-special-task-ajax/${subId}/`, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData
+            });
+            const data = await res.json();
+            console.log("Special Action Response:", data);
+            
+            if(data.status === 'success') {
+                const row = document.getElementById('spec-section-' + subId);
+                if(row) {
+                    row.style.transform = 'translateX(50px)';
+                    row.style.opacity = '0';
+                    row.style.transition = 'all 0.4s ease';
+                    setTimeout(() => {
+                        row.remove();
+                        checkEmptyVerifications();
+                    }, 400);
+                } else {
+                    location.reload();
+                }
+            } else {
+                alert("Error: " + data.message);
+                btnElement.disabled = false;
+                btnElement.innerHTML = originalHtml;
+            }
+        } catch(e) {
+            console.error("Special Action Error:", e);
+            alert("Network error occurred.");
+            btnElement.disabled = false;
+            btnElement.innerHTML = originalHtml;
+        }
+    }
+
+    function checkEmptyVerifications() {
+        const container = document.getElementById('verifyContent');
+        if(container.querySelectorAll('.verify-section').length === 0) {
+            container.innerHTML = `
+                <div style="text-align:center; padding:40px; color:#4b5563;">
+                    <div style="font-size:30px; margin-bottom:10px; opacity:0.7;">✅</div>
+                    <p style="font-weight:500;">No more pending submissions. All tasks verified!</p>
+                </div>
+            `;
+        }
+    }
+  </script>
+  <script>
+    function toggleMsgBox(taskId) {
+        const box = document.getElementById('msg-box-' + taskId);
+        if(box.style.display === 'none') {
+            box.style.display = 'block';
+            setTimeout(() => document.getElementById('msg-text-' + taskId).focus(), 100);
+        } else {
+            box.style.display = 'none';
+        }
+    }
+
+    async function submitInlineMessage(empId, taskId) {
+        const textarea = document.getElementById('msg-text-' + taskId);
+        const text = textarea.value.trim();
+        const box = document.getElementById('msg-box-' + taskId);
+        const btn = box.querySelector('button');
+        const fileInput = document.getElementById('msg-file-' + taskId);
+        const fileLabel = document.getElementById('file-label-' + taskId);
+        const originalText = "Send";
+        
+        // Validate: Must have either text OR file
+        // Note: verify_submissions.html might not have file input yet if cached, but future loads will.
+        const hasFile = fileInput && fileInput.files && fileInput.files.length > 0;
+        
+        if(!text && !hasFile) {
+            textarea.style.border = '1px solid #ef4444';
+            setTimeout(() => textarea.style.border = '1px solid rgba(59,130,246,0.2)', 2000);
+            return;
+        }
+
+        btn.innerText = 'Sending...';
+        btn.disabled = true;
+
+        const formData = new FormData();
+        formData.append('message', text);
+        if(hasFile) {
+            formData.append('image', fileInput.files[0]);
+        }
+
+        try {
+            const res = await fetch(`/official/send-message-ajax/${empId}/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                body: formData
+            });
+            const data = await res.json();
+            
+            if(data.status === 'success') {
+                btn.innerText = 'Sent ✓';
+                btn.style.background = '#10b981';
+                textarea.value = '';
+                if(fileInput) { 
+                    fileInput.value = ''; 
+                    if(fileLabel) fileLabel.innerText = 'Attach Image';
+                }
+                setTimeout(() => {
+                    box.style.display = 'none';
+                    btn.innerText = originalText;
+                    btn.style.background = '#2563eb';
+                    btn.disabled = false;
+                }, 1500);
+            } else {
+                alert("Error: " + data.message);
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        } catch(e) {
+            console.error(e);
+            alert("Network error.");
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
+    }
+  </script>
+<!-- Official Chat Panel -->
+<div id="officialChatPanel" class="official-chat-sidebar">
+    
+    <!-- View 1: Contact List -->
+    <div id="contactListView" class="chat-view active" style="display:flex; flex-direction:column; height:100%;">
+        <div class="chat-header-main">
+            <h6 class="m-0 fw-bold">Messages</h6>
+            <button class="close-btn-chat" onclick="toggleOfficialChat()">×</button>
+        </div>
+        <div class="chat-search">
+            <input type="text" id="contactSearch" placeholder="Search employee..." onkeyup="filterContacts(this.value)" 
+                   class="form-control form-control-sm rounded-pill border-0 bg-light">
+        </div>
+        <div id="contactListBody" class="contact-list-body">
+            <div class="text-center text-muted small mt-5">Loading contacts...</div>
+        </div>
+    </div>
+
+    <!-- View 2: Chat Window -->
+    <div id="chatWindowView" class="chat-view" style="display:none; flex-direction:column; height:100%;">
+        <div class="chat-header-user">
+            <button onclick="showContactList()" class="back-btn">←</button>
+            <div class="d-flex align-items-center gap-2">
+                <img id="chatUserImg" src="https://via.placeholder.com/40" class="user-avatar-small rounded-circle">
+                <div>
+                    <span id="chatUserName" class="fw-bold d-block" style="line-height:1.2;">Employee Name</span>
+                    <small class="text-white-50" style="font-size:10px;">d-block">Online</small>
+                </div>
+            </div>
+            <button class="close-btn-chat" onclick="toggleOfficialChat()">×</button>
+        </div>
+
+        <div id="officialChatBody" class="chat-body-official">
+            <!-- Messages -->
+        </div>
+
+        <div class="chat-footer-official">
+            <form id="officialChatForm" onsubmit="sendOfficialMessage(event)" class="d-flex align-items-center gap-2">
+                <input type="hidden" id="currentChatEmpId">
+                 <!-- Attach -->
+                <label for="officialChatAttach" class="btn btn-light btn-sm rounded-circle shadow-sm" title="Attach Image" style="width:36px; height:36px; display:flex; align-items:center; justify-content:center;">
+                    📎 <input type="file" id="officialChatAttach" accept="image/*" hidden onchange="this.parentElement.classList.add('bg-info', 'text-white')">
+                </label>
+                <!-- Input -->
+                <input type="text" id="officialChatInput" class="form-control rounded-pill border-0 bg-white shadow-sm" placeholder="Type a message..." style="font-size:14px;">
+                <!-- Send -->
+                <button type="submit" class="btn btn-primary rounded-circle shadow-sm d-flex align-items-center justify-content-center" style="width:38px; height:38px; background:#128C7E; border:none;">
+                    ➤
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Official Chat Panel CSS */
+.official-chat-sidebar {
+    position: fixed; top: 70px; right: 0; bottom: 0;
+    width: 400px;
+    height: calc(100% - 70px);
+    background: #fff;
+    box-shadow: -5px 0 30px rgba(0,0,0,0.2);
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 3000;
+    display: flex; flex-direction: column;
+}
+.official-chat-sidebar.active { transform: translateX(0); }
+
+/* Headers */
+.chat-header-main, .chat-header-user {
+    padding: 15px; 
+    background: linear-gradient(135deg, #0f5132, #198754); /* Match Employee Theme */
+    color: white;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+.chat-search { padding: 10px; background: #f0f2f5; border-bottom: 1px solid #ddd; }
+.back-btn { background:none; border:none; color:white; font-size:20px; cursor:pointer; margin-right:10px; }
+.close-btn-chat { background:none; border:none; color:white; font-size:24px; cursor:pointer; }
+
+/* Contact List */
+.contact-list-body { flex: 1; overflow-y: auto; background: #fff; }
+.chat-contact-item {
+    padding: 12px 15px; border-bottom: 1px solid #dae1e6; cursor: pointer;
+    display: flex; align-items: center; gap: 12px; transition: background 0.2s;
+}
+.chat-contact-item:hover { background: #f5f6f6; }
+.user-avatar-small { width: 45px; height: 45px; object-fit: cover; border-radius: 50%; }
+.contact-info { flex: 1; overflow: hidden; }
+.contact-name { font-weight: 600; color: #111b21; margin-bottom: 2px; }
+.contact-last-msg { font-size: 13px; color: #667781; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.contact-meta { text-align: right; min-width: 50px; }
+.msg-time { font-size: 11px; color: #667781; display: block; margin-bottom: 4px; }
+.unread-badge { background: #25d366; color: white; padding: 2px 6px; border-radius: 10px; font-size: 11px; font-weight: bold; }
+
+/* Chat Body */
+.chat-body-official {
+    flex: 1; overflow-y: auto; padding: 20px;
+    background: #e5ddd5;
+    background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+    display: flex; flex-direction: column; gap: 8px;
+}
+.chat-footer-official { padding: 10px; background: #f0f0f0; border-top: 1px solid #ddd; }
+
+/* Bubbles */
+.chat-bubble-official {
+    padding: 8px 12px; border-radius: 12px; max-width: 75%; position: relative; font-size: 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1); word-wrap: break-word;
+}
+.bubble-sent {
+    align-self: flex-end; background: #d9fdd3; /* Light Green */
+    border-top-right-radius: 0;
+}
+.bubble-received {
+    align-self: flex-start; background: #fff;
+    border-top-left-radius: 0;
+}
+.bubble-time {
+    font-size: 10px; color: #999; text-align: right; display: block; margin-top: 2px;
+}
+
+@media(max-width: 576px) { .official-chat-sidebar { width: 100%; } }
+</style>
+
+<script>
+let officialChatInterval;
+let currentChatEmpId = null;
+
+function toggleOfficialChat() {
+    const p = document.getElementById('officialChatPanel');
+    if(p.classList.contains('active')) {
+        p.classList.remove('active');
+        if(officialChatInterval) clearInterval(officialChatInterval);
+    } else {
+        p.classList.add('active');
+        loadOfficialContacts();
+        showContactList(); // Ensure list is shown
+    }
+}
+
+function showContactList() {
+    document.getElementById('contactListView').style.display = 'flex';
+    document.getElementById('chatWindowView').style.display = 'none';
+    currentChatEmpId = null;
+    if(officialChatInterval) clearInterval(officialChatInterval);
+    loadOfficialContacts(); // Refresh list to update badges
+}
+
+async function loadOfficialContacts() {
+    const listBody = document.getElementById('contactListBody');
+    // listBody.innerHTML = '<div class="text-center mt-5 text-muted">Loading...</div>';
+    
+    try {
+        const res = await fetch("{% url 'get_officer_chat_contacts' %}"); // Need to ensure URL name is correct
+        const data = await res.json();
+        
+        if(data.status === 'success') {
+            if(data.contacts.length === 0) {
+                listBody.innerHTML = '<div class="text-center mt-5 text-muted">No employees found.</div>';
+                return;
+            }
+            
+            let html = '';
+            data.contacts.forEach(c => {
+                const img = c.image || 'https://via.placeholder.com/45?text=' + c.name.charAt(0);
+                const badge = c.unread > 0 ? `<span class="unread-badge">${c.unread}</span>` : '';
+                html += `
+                <div class="chat-contact-item" onclick="openOfficialChat('${c.id}', '${c.name.replace(/'/g, "\\'")}', '${img}')">
+                    <img src="${img}" class="user-avatar-small">
+                    <div class="contact-info">
+                        <div class="contact-name">${c.name}</div>
+                        <div class="contact-last-msg">${c.last_message || 'No messages'}</div>
+                    </div>
+                    <div class="contact-meta">
+                        <span class="msg-time">${c.last_time}</span>
+                        ${badge}
+                    </div>
+                </div>`;
+            });
+            listBody.innerHTML = html;
+        }
+    } catch(e) {
+        console.error("Contacts load error", e);
+        listBody.innerHTML = '<div class="text-center mt-5 text-danger">Error loading contacts.</div>';
+    }
+}
+
+function filterContacts(query) {
+    const items = document.querySelectorAll('.chat-contact-item');
+    query = query.toLowerCase();
+    items.forEach(item => {
+        const name = item.querySelector('.contact-name').innerText.toLowerCase();
+        item.style.display = name.includes(query) ? 'flex' : 'none';
+    });
+}
+
+function openOfficialChat(empId, name, img) {
+    currentChatEmpId = empId;
+    document.getElementById('currentChatEmpId').value = empId;
+    document.getElementById('chatUserName').innerText = name;
+    document.getElementById('chatUserImg').src = img;
+    
+    document.getElementById('contactListView').style.display = 'none';
+    document.getElementById('chatWindowView').style.display = 'flex';
+    
+    // Load history
+    loadOfficialHistory();
+    // Start polling
+    if(officialChatInterval) clearInterval(officialChatInterval);
+    officialChatInterval = setInterval(loadOfficialHistory, 3000);
+}
+
+async function loadOfficialHistory() {
+    if(!currentChatEmpId) return;
+    
+    try {
+        const res = await fetch(`/official/chat/history/${currentChatEmpId}/`);
+        const data = await res.json();
+        
+        if(data.status === 'success') {
+            const body = document.getElementById('officialChatBody');
+            const wasAtBottom = body.scrollHeight - body.scrollTop <= body.clientHeight + 100;
+            
+            let html = '';
+            if(data.messages.length === 0) {
+                html = '<div class="text-center text-muted small mt-5">Start a conversation</div>';
+            } else {
+                let lastDate = '';
+                data.messages.forEach(m => {
+                    if(m.date !== lastDate) {
+                        html += `<div class="text-center my-2"><span class="badge bg-secondary opacity-50 small">${m.date}</span></div>`;
+                        lastDate = m.date;
+                    }
+                    // Sender logic: 'me' (official) -> Right (sent). 'other' (employee) -> Left (received).
+                    const cls = m.sender === 'me' ? 'bubble-sent' : 'bubble-received';
+                    const img = m.image ? `<div class="mt-1"><a href="${m.image}" target="_blank"><img src="${m.image}" style="max-width:200px; border-radius:8px;"></a></div>` : '';
+                    
+                    html += `
+                    <div class="chat-bubble-official ${cls}">
+                        ${m.text}
+                        ${img}
+                        <span class="bubble-time">
+                           ${m.time} 
+                           ${m.sender === 'me' ? '<span class="text-primary">✓</span>' : ''}
+                        </span>
+                    </div>`;
+                });
+            }
+            
+            // Only update if changed
+            if(body.innerHTML.length !== html.length) { 
+                body.innerHTML = html;
+                if(wasAtBottom) body.scrollTop = body.scrollHeight; 
+            }
+        }
+    } catch(e) { console.error("History load error", e); }
+}
+
+async function sendOfficialMessage(e) {
+    e.preventDefault();
+    if(!currentChatEmpId) return;
+    
+    const input = document.getElementById('officialChatInput');
+    const file = document.getElementById('officialChatAttach');
+    const text = input.value.trim();
+    
+    if(!text && (!file.files || file.files.length === 0)) return;
+    
+    const formData = new FormData();
+    formData.append('message', text);
+    if(file.files.length > 0) formData.append('image', file.files[0]);
+    // Use the csrf token from context if available, or fetch it
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    
+    try {
+        const res = await fetch(`/official/send-message-ajax/${currentChatEmpId}/`, {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await res.json();
+        
+        if(data.status === 'success') {
+            input.value = '';
+            file.value = '';
+            file.parentElement.classList.remove('bg-info', 'text-white');
+            loadOfficialHistory(); // Immediate refresh
+        } else {
+            alert("Send failed: " + data.message);
+        }
+    } catch(err) {
+        console.error(err);
+        alert("Network error");
+    }
+}
+</script>
+</body>
+</html>

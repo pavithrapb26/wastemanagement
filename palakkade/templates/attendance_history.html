@@ -1,0 +1,162 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Attendance History</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+</head>
+<style>
+.btn-gradient {
+    background: linear-gradient(to right, #43cea2, #185a9d);
+    color: white;
+    font-weight: bold;
+    border-radius: 30px;
+    padding: 8px 20px;
+    transition: all 0.3s ease-in-out;
+    border: none;
+}
+
+.btn-gradient:hover {
+    background: linear-gradient(to right, #185a9d, #43cea2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    color: #fff;
+    transform: scale(1.05);
+}
+</style>
+<body class="bg-dark text-light">
+<div class="container mt-5">
+            <div class="d-flex justify-content-end mb-3">
+    <a href="{% url 'official_dashboard' %}" class="btn btn-gradient shadow-sm">
+        ⬅️ Back to Dashboard
+    </a>
+</div>
+
+    <h2 class="text-center mb-4">Attendance History</h2>
+            <div class="row align-items-end g-3 mb-3">
+    <div class="col-md-3">
+    <label for="date" class="form-label text-light">Date</label>
+        <input type="date" id="date" class="form-control">
+    </div>
+    <div class="col-md-3">
+        <label for="ward" class="form-label text-light">Ward No</label>
+        
+        <select id="ward" class="form-select">
+    <option value="">Ward No</option>
+    {% for ward in wards %}
+        <option value="{{ ward.id }}">{{ ward.ward_number }}. {{ ward.name }}</option>
+    {% endfor %}
+</select>
+
+    </div>
+    <div class="col-md-3">
+        <label for="area" class="form-label text-light">Area</label>
+        <select id="area" class="form-select">
+            <option value="">All Areas</option>
+            {% for area in areas %}
+                <option data-ward="{{ area.ward_number.id }}" value="{{ area.id }}">{{ area.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label for="employee" class="form-label text-light">Employee</label>
+        <select id="employee" class="form-select">
+            <option value="">All Employees</option>
+            {% for emp in employees %}
+                <option value="{{ emp.id }}">{{ emp.user.get_full_name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+<div class="col-md-12 text-end">
+    <button id="filterBtn" class="btn btn-success">Show</button>
+</div>
+
+<!-- Table Updated -->
+<table class="table table-bordered text-light" id="attendanceTable">
+    <thead class="table-dark">
+        <tr>
+            <th>Date</th>
+            <th>Ward</th>
+            <th>Area</th>
+            <th>Employee</th>
+            <th>Status</th>
+            <th>Check-In</th>
+            <th>Check-Out</th>
+            <th>Check-In Photo</th>
+            <th>Check-Out Photo</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td colspan="9" class="text-center">No data available.</td></tr>
+    </tbody>
+</table>
+    </div>
+</div>
+<script>
+$(document).ready(function() {
+    // Filter areas based on ward
+    $('#ward').change(function() {
+        var selectedWard = $(this).val();
+        $('#area option').each(function() {
+            if (!selectedWard || $(this).data('ward') == selectedWard || !$(this).data('ward')) {
+                $(this).show();
+            } else {
+                $(this).hide();
+            }
+        });
+        $('#area').val('');
+    });
+
+    // AJAX Filter
+    $('#filterBtn').click(function() {
+        let date = $('#date').val();
+        let ward = $('#ward').val();
+        let area = $('#area').val();
+        let employee = $('#employee').val();
+
+        $.ajax({
+            url: "{% url 'get_attendance_ajax' %}",
+            data: {
+                date: date,
+                ward: ward,
+                area: area,
+                employee: employee
+            },
+            success: function(response) {
+                let rows = '';
+                if (response.data.length === 0) {
+                    rows = '<tr><td colspan="9" class="text-center">No attendance records found.</td></tr>';
+                } else {
+                    response.data.forEach(function(a) {
+                        let statusBadge = '';
+                        if(a.status === 'LEAVE') {
+                            statusBadge = '<span class="badge bg-info text-dark">Leave</span>';
+                        } else if(a.status === 'ABSENT') {
+                            statusBadge = '<span class="badge bg-danger">Absent</span>';
+                        } else {
+                            statusBadge = '<span class="badge bg-success">Present</span>';
+                        }
+                        
+                        rows += `
+                            <tr>
+                                <td>${a.date}</td>
+                                <td>${a.ward}</td>
+                                <td>${a.area}</td>
+                                <td>${a.employee}</td>
+                                <td>${statusBadge}</td>
+                                <td>${a.check_in}</td>
+                                <td>${a.check_out}</td>
+                                <td>${a.photo_in ? '<img src="' + a.photo_in + '" width="60">' : '—'}</td>
+                                <td>${a.photo_out ? '<img src="' + a.photo_out + '" width="60">' : '—'}</td>
+                            </tr>`;
+                    });
+                }
+                $('#attendanceTable tbody').html(rows);
+            }
+        });
+    });
+});
+</script>
+

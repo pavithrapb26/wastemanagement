@@ -1,0 +1,1676 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palakkad Smart Municipality Dashboard</title>
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-light: #f8fafc;
+            --bg-gradient: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+            --card-white: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --accent-red: #ef4444;
+            --accent-orange: #f59e0b;
+            --accent-purple: #8b5cf6;
+            --shadow-soft: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: grid;
+            grid-template-rows: 70px 1fr;
+        }
+
+        /* Glass Card Utility */
+        .glass-card {
+            background: var(--card-white);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            box-shadow: var(--shadow-soft);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-4px) scale(1.01);
+        }
+
+        /* --- HEADER --- */
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            background: rgba(255, 255, 255, 0.9);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            z-index: 50;
+            backdrop-filter: blur(10px);
+        }
+
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .brand-logo { height: 48px; width: auto; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
+
+        .brand-title h1 {
+            font-size: 22px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #1e293b, #334155);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-subtitle {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--accent-green);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .weather-widget {
+            display: flex; align-items: center; gap: 8px;
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent-blue);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .live-time-badge {
+            background: rgba(241, 245, 249, 0.8); 
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+            display: flex; border: 1px solid #e2e8f0;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .notification-dropdown-container { position: relative; }
+        
+        .notification-btn {
+            position: relative;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            width: 42px; height: 42px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .notification-btn:hover { background: #f1f5f9; color: var(--accent-blue); transform: scale(1.05); }
+        .notification-badge-dot {
+            position: absolute; top: 0px; right: 0px;
+            width: 18px; height: 18px;
+            background: var(--accent-red);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            font-size: 10px; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold;
+        }
+
+        .dropdown-menu {
+            position: absolute; top: 50px; right: 0;
+            width: 280px;
+            background: white; border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border: 1px solid #f1f5f9;
+            opacity: 0; pointer-events: none; transform: translateY(10px);
+            transition: all 0.2s;
+            padding: 10px; z-index: 100;
+        }
+        .notification-dropdown-container:hover .dropdown-menu {
+            opacity: 1; pointer-events: auto; transform: translateY(0);
+        }
+        .dropdown-item {
+            padding: 10px; border-radius: 8px; display: flex; justify-content: space-between;
+            font-size: 13px; color: var(--text-main); cursor: pointer;
+        }
+        .dropdown-item:hover { background: #f8fafc; }
+
+        .login-trigger-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 13px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            transition: all 0.2s;
+            display: flex; align-items: center; gap: 8px;
+        }
+        
+        .login-trigger-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4); }
+
+        /* --- DASHBOARD GRID --- */
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 280px 1fr 340px; /* Left, Center, Right */
+            gap: 24px;
+            padding: 24px;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* --- LEFT SIDEBAR (STATS) --- */
+        .sidebar-left {
+            display: flex;
+            flex-direction: column;
+            gap: 16px; /* Reduced gap */
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .stat-card-modern {
+            background: rgba(255,255,255,0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 16px; /* User Requested Reduced Size */
+            border: 1px solid rgba(255,255,255,0.6);
+            box-shadow: var(--shadow-soft);
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+        .stat-card-modern:hover { transform: translateY(-5px); box-shadow: var(--shadow-hover); }
+
+        .stat-card-modern::before {
+            content:''; position:absolute; left:0; top:0; bottom:0; width:4px;
+            background: #cbd5e1;
+        }
+        .stat-card-modern.green::before { background: var(--accent-green); }
+        .stat-card-modern.blue::before { background: var(--accent-blue); }
+        .stat-card-modern.orange::before { background: var(--accent-orange); }
+
+        .stat-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .stat-title { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-icon-wrap { 
+            width: 32px; height: 32px; border-radius: 10px; 
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .bg-green-soft { background: #dcfce7; color: #166534; }
+        .bg-blue-soft { background: #dbeafe; color: #1e40af; }
+        .bg-orange-soft { background: #ffedd5; color: #9a3412; }
+
+        .stat-main-value { font-size: 28px; font-weight: 800; color: #0f172a; margin-bottom: 4px; line-height: 1; }
+
+        /* Progress Bar */
+        .progress-label { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; color: var(--text-muted); }
+        .progress-track { width: 100%; height: 6px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin-bottom: 10px; }
+        .progress-fill { height: 100%; border-radius: 4px; transition: width 1s; }
+
+        /* --- CENTER MAP --- */
+        .map-section {
+            background: #f1f5f9; 
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex; flex-direction: column;
+            border: 4px solid white;
+        }
+
+        #map { flex: 1; width: 100%; height: 100%; z-index: 10; }
+
+        /* Map Layer Toggle Button */
+        .map-layer-icon {
+            position: absolute;
+            top: 20px; 
+            right: 20px;
+            z-index: 500;
+            width: 40px; height: 40px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            color: #334155;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .map-layer-icon:hover { background: #fff; transform: scale(1.05); color: #2563eb; }
+        .map-layer-icon.active { background: #2563eb; color: white; border-color: #2563eb; }
+
+        /* Map Controls (Floating Pills) - Updated Position */
+        .map-controls-floating {
+            position: absolute;
+            top: 70px; /* Below icon */
+            right: 20px;
+            left: auto; /* Override previous left alignment */
+            transform: none; /* Override previous transform */
+            display: flex; flex-direction: column; gap: 6px;
+            z-index: 400;
+            opacity: 0; pointer-events: none; transform: translateY(-10px);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        .map-controls-floating.visible {
+            opacity: 1; pointer-events: auto; transform: translateY(0);
+        }
+
+        .map-toggle-btn {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            padding: 6px 12px;
+            border-radius: 30px; /* Pill Shape */
+            font-size: 11px;
+            font-weight: 700;
+            color: #334155;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.08); /* Soft Shadow */
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            transition: all 0.2s;
+            width: 135px; 
+            border: 1px solid rgba(255,255,255,0.6);
+            margin-bottom: 6px;
+        }
+
+        .map-toggle-btn:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 6px 12px rgba(0,0,0,0.1); }
+
+        .map-toggle-btn.active {
+            background: #fff;
+            border-color: #3b82f6; /* Blue Border */
+            color: #0f172a;
+        }
+        .map-toggle-btn.active i { color: #3b82f6 !important; transform: scale(1.1); }
+        .map-toggle-btn.active .rounded-full { box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+        
+        .map-toggle-btn input { pointer-events: none; }
+
+        /* Legend */
+        .map-legend {
+            position: absolute; bottom: 30px; left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 12px; border-radius: 12px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            z-index: 400; font-size: 11px;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 5px rgba(0,0,0,0.2); }
+
+        /* --- RIGHT SIDEBAR --- */
+        .sidebar-right {
+            display: flex; flex-direction: column; gap: 16px;
+            overflow-y: hidden;
+        }
+
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 12px; font-weight: 700; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .alerts-container {
+            flex: 1; overflow-y: auto;
+            background: rgba(255,255,255,0.6); 
+            border-radius: 16px;
+            border: 1px solid #f1f5f9;
+            padding: 8px;
+        }
+
+        .alert-row {
+            display: flex; gap: 12px;
+            padding: 12px;
+            background: #fff;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #f1f5f9;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            position: relative; overflow: hidden;
+        }
+        .alert-row:hover { transform: translateX(-3px); border-color: var(--accent-blue); box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+
+        /* Urgent pulse */
+        .alert-row.urgent::after {
+            content:''; position: absolute; top:0; right:0; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-red); margin: 6px;
+            animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-red { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+
+        .alert-icon { font-size: 16px; margin-top: 2px; }
+        .alert-content h4 { font-size: 13px; font-weight: 600; margin: 0 0 2px 0; color: #1e293b; }
+        .alert-content p { font-size: 11px; margin: 0; color: #64748b; line-height: 1.4; }
+
+        .quick-controls-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+        }
+
+        .control-btn {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+        }
+
+        .control-btn:hover {
+            border-color: var(--accent-blue);
+            background: #eff6ff;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(59, 130, 246, 0.15);
+        }
+
+        .control-btn i { font-size: 18px; color: var(--accent-blue); }
+        .control-btn span { font-size: 11px; font-weight: 600; color: #475569; }
+
+        .control-btn.danger i { color: var(--accent-red); }
+        .control-btn.danger:hover { background: #fef2f2; border-color: var(--accent-red); }
+
+        /* --- LOGIN MODAL --- */
+        .login-modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .login-modal-overlay.active { display: flex; opacity: 1; }
+
+        .login-card-modal {
+            background: #fff;
+            width: 100%; max-width: 420px;
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.3);
+            transform: scale(0.95);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+        }
+        
+        .login-modal-overlay.active .login-card-modal { transform: scale(1); }
+
+        .btn-login-big {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white; border: none; border-radius: 12px;
+            font-size: 16px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+        .btn-login-big:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4); }
+
+        /* Responsive */
+        @media(max-width: 1280px) {
+            .dashboard-container { 
+                grid-template-columns: 260px 1fr 300px; 
+            }
+        }
+        @media(max-width: 1024px) {
+            .dashboard-container { 
+                grid-template-columns: 1fr; grid-template-rows: auto auto 500px auto; 
+                overflow-y: auto; height: auto;
+            }
+            body { overflow: auto; grid-template-rows: auto 1fr; }
+            .map-section { height: 400px; }
+        }
+        /* Employee marker pulse animation */
+        @keyframes emp-pulse {
+            0%   { transform: translate(-50%,-60%) scale(1);   opacity: 0.45; }
+            70%  { transform: translate(-50%,-60%) scale(1.6); opacity: 0; }
+            100% { transform: translate(-50%,-60%) scale(1.6); opacity: 0; }
+        }
+        .emp-marker-wrap { background: transparent !important; border: none !important; }
+        /* ---- QUICK ACCESS CARDS ---- */
+        .quick-access-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .quick-access-card {
+            background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+            padding: 14px 8px 12px; text-align: center; cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            display: flex; flex-direction: column; align-items: center; gap: 5px;
+            position: relative; overflow: hidden;
+        }
+        .quick-access-card::before {
+            content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius: 14px 14px 0 0;
+        }
+        .quick-access-card.qa-red::before    { background: linear-gradient(90deg,#ef4444,#f87171); }
+        .quick-access-card.qa-blue::before   { background: linear-gradient(90deg,#3b82f6,#60a5fa); }
+        .quick-access-card.qa-orange::before { background: linear-gradient(90deg,#f59e0b,#fbbf24); }
+        .quick-access-card.qa-green::before  { background: linear-gradient(90deg,#10b981,#34d399); }
+        .quick-access-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .quick-access-card.qa-red:hover    { border-color: #fca5a5; }
+        .quick-access-card.qa-blue:hover   { border-color: #93c5fd; }
+        .quick-access-card.qa-orange:hover { border-color: #fcd34d; }
+        .quick-access-card.qa-green:hover  { border-color: #6ee7b7; }
+        .qa-icon-wrap {
+            width: 40px; height: 40px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center; font-size: 17px; margin-bottom: 2px;
+        }
+        .qa-red .qa-icon-wrap    { background:#fef2f2; color:#ef4444; }
+        .qa-blue .qa-icon-wrap   { background:#eff6ff; color:#3b82f6; }
+        .qa-orange .qa-icon-wrap { background:#fffbeb; color:#f59e0b; }
+        .qa-green .qa-icon-wrap  { background:#ecfdf5; color:#10b981; }
+        .qa-title { font-size: 11px; font-weight: 700; color: #1e293b; line-height: 1.2; }
+        .qa-desc  { font-size: 9.5px; color: #94a3b8; line-height: 1.3; }
+
+        /* ---- CITIZEN MODALS ---- */
+        .citizen-modal-overlay {
+            position: fixed; inset: 0; background: rgba(15,23,42,0.68);
+            backdrop-filter: blur(8px); z-index: 2000;
+            display: none; justify-content: center; align-items: center; padding: 20px;
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .citizen-modal-overlay.active { display: flex; opacity: 1; }
+        .citizen-modal {
+            background: #fff; width: 100%; max-width: 480px;
+            border-radius: 22px; box-shadow: 0 30px 70px rgba(0,0,0,0.28);
+            transform: scale(0.95) translateY(20px);
+            transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+            overflow: hidden; position: relative; max-height: 90vh; overflow-y: auto;
+        }
+        .citizen-modal-overlay.active .citizen-modal { transform: scale(1) translateY(0); }
+        .citizen-modal-accent { height: 4px; width: 100%; }
+        .citizen-modal-header {
+            padding: 18px 22px 14px; border-bottom: 1px solid #f1f5f9;
+            display: flex; justify-content: space-between; align-items: flex-start;
+        }
+        .citizen-modal-header h3 { font-size: 17px; font-weight: 800; color: #0f172a; margin: 0; }
+        .citizen-modal-header p  { font-size: 11px; color: #64748b; margin: 3px 0 0; }
+        .citizen-modal-close {
+            background: #f1f5f9; border: none; width: 30px; height: 30px;
+            border-radius: 50%; cursor: pointer; font-size: 13px; color: #64748b;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; flex-shrink: 0; margin-left: 10px;
+        }
+        .citizen-modal-close:hover { background: #ef4444; color: #fff; }
+        .citizen-modal-body { padding: 18px 22px; }
+        .citizen-form-group { margin-bottom: 13px; }
+        .citizen-form-group label { display: block; font-size: 11px; font-weight: 600; color: #374151; margin-bottom: 5px; }
+        .citizen-form-group input,
+        .citizen-form-group select,
+        .citizen-form-group textarea {
+            width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0;
+            border-radius: 10px; font-size: 13px; color: #1e293b;
+            outline: none; transition: border-color 0.2s; box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+        .citizen-form-group input:focus,
+        .citizen-form-group select:focus,
+        .citizen-form-group textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .citizen-form-group textarea { resize: vertical; min-height: 80px; }
+        .citizen-btn {
+            width: 100%; padding: 13px; border: none; border-radius: 12px;
+            font-size: 14px; font-weight: 700; cursor: pointer;
+            transition: all 0.2s; font-family: 'Inter', sans-serif;
+        }
+        .citizen-btn-primary { background: linear-gradient(135deg,#3b82f6,#2563eb); color:#fff; }
+        .citizen-btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(59,130,246,0.35); }
+        .citizen-btn-red { background: linear-gradient(135deg,#ef4444,#dc2626); color:#fff; }
+        .citizen-btn-red:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(239,68,68,0.35); }
+        .citizen-btn-outline { background:#f1f5f9; color:#334155; }
+        .citizen-btn-outline:hover { background:#e2e8f0; }
+        .schedule-table { width:100%; border-collapse:collapse; font-size:12px; }
+        .schedule-table th { background:#f8fafc; padding:8px 10px; text-align:left; font-weight:700; color:#475569; border-bottom:2px solid #e2e8f0; }
+        .schedule-table td { padding:8px 10px; border-bottom:1px solid #f1f5f9; color:#334155; }
+        .schedule-table tr:hover td { background:#f8fafc; }
+        .badge-wet  { background:#dbeafe; color:#1d4ed8; padding:2px 7px; border-radius:20px; font-size:10px; font-weight:700; }
+        .badge-dry  { background:#dcfce7; color:#166534; padding:2px 7px; border-radius:20px; font-size:10px; font-weight:700; }
+        .badge-both { background:#f3e8ff; color:#6b21a8; padding:2px 7px; border-radius:20px; font-size:10px; font-weight:700; }
+        .track-result-box { background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:16px; margin-top:14px; display:none; }
+        .track-status-badge { display:inline-block; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; }
+        .ts-pending  { background:#fef3c7; color:#92400e; }
+        .ts-progress { background:#dbeafe; color:#1e40af; }
+        .ts-resolved { background:#dcfce7; color:#166534; }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="top-header">
+        <div class="brand-section">
+            <img src="{% static 'images/loggg.jpg' %}" alt="Logo" class="brand-logo">
+            <div class="brand-title">
+                <h1>Palakkad Municipality</h1>
+                <div class="brand-subtitle">Smart Municipal Dashboard</div>
+            </div>
+        </div>
+
+        <div class="header-controls">
+            <!-- Weather Widget -->
+            <div class="weather-widget">
+                <i class="fas fa-cloud-sun"></i> 32°C Palakkad
+            </div>
+
+            <!-- Time -->
+            <div class="live-time-badge">
+                <i class="far fa-clock"></i>
+                <span id="liveClock">00:00:00</span>
+            </div>
+            
+            <!-- Notification Dropdown -->
+            <div class="notification-dropdown-container">
+                <button class="notification-btn">
+                    <i class="far fa-bell"></i>
+                    <span class="notification-badge-dot" id="alertDot">{{ alert_count|default:"0" }}</span>
+                </button>
+                <div class="dropdown-menu glass-card">
+                    <div class="text-xs font-bold text-slate-400 uppercase mb-2 px-2">System Status</div>
+                    <div class="dropdown-item">
+                        <span><i class="fas fa-user-slash text-red-500 mr-2"></i> Absent Employees</span>
+                        <span class="font-mono font-bold">{{ absent_employees }}</span>
+                    </div>
+                    <div class="dropdown-item">
+                        <span><i class="fas fa-tools text-orange-500 mr-2"></i> Pending Works</span>
+                        <span class="font-mono font-bold">{{ pending_works_count }}</span>
+                    </div>
+                    <div class="dropdown-item">
+                        <span><i class="fas fa-exclamation-circle text-red-500 mr-2"></i> Active Grievances</span>
+                        <span class="font-mono font-bold">{{ total_grievances }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="login-trigger-btn" onclick="openLoginModal()">
+                <i class="fas fa-shield-alt"></i> SYSTEM LOGIN
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="dashboard-container">
+        
+        <!-- Left Sidebar: Stats & Charts (Reduced Size) -->
+        <aside class="sidebar-left">
+            <!-- Card 1: Workforce -->
+            <div class="stat-card-modern green">
+                <div class="stat-header">
+                    <span class="stat-title">Workforce Status</span>
+                    <div class="stat-icon-wrap bg-green-soft"><i class="fas fa-users"></i></div>
+                </div>
+                <div class="stat-main-value">{{ total_employees|default:"0" }}</div>
+                
+                <div class="mt-2 text-sm text-slate-500 mb-2">
+                    <span class="font-bold text-green-600">{{ present_employees }}</span> On Duty &bull; 
+                    <span class="font-bold text-red-500">{{ absent_employees }}</span> Absent
+                </div>
+
+                <div class="progress-label"><span>Attendance</span><span>{{ coverage_percent }}%</span></div>
+                <div class="progress-track"><div class="progress-fill bg-green-500" style="width: {{ coverage_percent }}%"></div></div>
+
+                <div class="mini-chart-container h-24">
+                    <canvas id="employeePieChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Card 2: Daily Operations -->
+            <div class="stat-card-modern blue">
+                <div class="stat-header mb-2">
+                    <div>
+                        <span class="stat-title">Daily Operations</span>
+                        <div class="text-[10px] text-slate-400 font-medium mt-0.5">
+                            Cycle: {{ latest_work_date|date:"d M Y" }}
+                        </div>
+                    </div>
+                    <div class="stat-icon-wrap bg-blue-soft"><i class="fas fa-city"></i></div>
+                </div>
+                
+                <!-- 1. Task Breakdown -->
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                    <div class="bg-blue-50 rounded p-2 text-center">
+                        <div class="text-[9px] text-slate-500 uppercase font-semibold">
+                            <i class="fas fa-list-alt mr-0.5"></i> Total Works
+                        </div>
+                        <div class="text-lg font-bold text-blue-700">{{ total_tasks_today }}</div>
+                    </div>
+                    <div class="bg-green-50 rounded p-2 text-center">
+                        <div class="text-[9px] text-slate-500 uppercase font-semibold">
+                            <i class="fas fa-check-double mr-0.5"></i> Completed
+                        </div>
+                        <div class="text-lg font-bold text-green-600">{{ completed_tasks_today }}</div>
+                    </div>
+                    <div class="bg-orange-50 rounded p-2 text-center">
+                        <div class="text-[9px] text-slate-500 uppercase font-semibold">
+                            <i class="fas fa-user-check mr-0.5"></i> Present
+                        </div>
+                        <div class="text-lg font-bold text-orange-600">{{ in_progress_tasks }}</div>
+                    </div>
+                    <div class="bg-red-50 rounded p-2 text-center">
+                        <div class="text-[9px] text-slate-500 uppercase font-semibold">
+                            <i class="fas fa-user-times mr-0.5"></i> Absent Works
+                        </div>
+                        <div class="text-lg font-bold text-red-500">{{ pending_real }}</div>
+                    </div>
+                </div>
+
+                <!-- 2. Completion Progress -->
+                <div class="mb-3">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-500 font-bold">Work Completion</span>
+                        <span class="text-blue-600 font-bold">{{ completion_percent }}%</span>
+                    </div>
+                    <div class="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                         <div class="h-full bg-blue-500 rounded-full" style="width: {{ completion_percent }}%"></div>
+                    </div>
+                </div>
+
+                <!-- 3. Ward Highlights -->
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                    <div class="bg-slate-50 border border-slate-100 rounded p-2 text-center">
+                        <div class="text-[10px] uppercase text-slate-500 font-bold mb-1">Top Ward</div>
+                        <div class="font-bold text-slate-800 text-sm">Ward {{ top_ward.ward|default:"-" }} 🏆</div>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-100 rounded p-2 text-center">
+                         <div class="text-[10px] uppercase text-slate-500 font-bold mb-1">Most Pending</div>
+                         <div class="font-bold text-slate-800 text-sm">Ward {{ most_pending_ward|default:"-" }} ⚠</div>
+                    </div>
+                </div>
+
+                <!-- 4. Work Types -->
+                <div>
+                     <div class="text-[10px] font-bold text-slate-400 uppercase mb-1">Work Distribution</div>
+                     <div class="space-y-1">
+                        {% for wt in work_types_final %}
+                        <div class="flex justify-between items-center text-[10px] bg-white border border-slate-100 p-1 rounded">
+                            <span class="text-slate-600 truncate max-w-[120px]">{{ wt.name }}</span>
+                            <span class="font-mono font-bold text-slate-800 bg-slate-100 px-1.5 rounded">{{ wt.count }}</span>
+                        </div>
+                        {% endfor %}
+                     </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Performance -->
+            <div class="stat-card-modern orange">
+                <div class="stat-header">
+                    <span class="stat-title">Performance</span>
+                    <div class="stat-icon-wrap bg-orange-soft"><i class="fas fa-tachometer-alt"></i></div>
+                </div>
+                <div class="flex items-center justify-between mb-4">
+                     <div class="stat-main-value text-xl">Ward 12</div>
+                     <div class="text-green-500 font-bold text-sm">+4% <i class="fas fa-arrow-up"></i></div>
+                </div>
+                <p class="text-xs text-slate-400 mb-2">Top Performing Cluster</p>
+                <div class="w-full bg-slate-100 rounded-lg p-2 text-center text-xs font-bold text-slate-600 border border-slate-200">
+                    <i class="fas fa-trophy text-yellow-500 mr-2"></i> South Zone
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center: Map -->
+        <section class="map-section">
+            <div id="map"></div>
+            
+            <div class="map-layer-icon" onclick="toggleLayerMenu()" title="Toggle Layers">
+                <i class="fas fa-layer-group"></i>
+            </div>
+
+            <div class="map-controls-floating">
+                <div class="map-toggle-btn active" onclick="toggleLayer('employees')">
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-green-500"></span> Employees</div>
+                    <i class="fas fa-toggle-on text-blue-500 text-lg"></i>
+                </div>
+                <div class="map-toggle-btn" onclick="toggleLayer('works')">
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500"></span> Works</div>
+                    <i class="fas fa-toggle-off text-slate-300 text-lg"></i>
+                </div>
+                <div class="map-toggle-btn" onclick="toggleLayer('clusters')">
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-purple-500"></span> Clusters</div>
+                    <i class="fas fa-toggle-off text-slate-300 text-lg"></i>
+                </div>
+                <div class="map-toggle-btn" onclick="toggleLayer('wards')">
+                    <div class="flex items-center gap-2"><i class="fas fa-vector-square"></i> Wards</div>
+                    <i class="fas fa-toggle-off text-slate-300 text-lg"></i>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="map-legend">
+                <div class="legend-item"><span class="legend-dot bg-green-500"></span> Working</div>
+                <div class="legend-item"><span class="legend-dot bg-red-500"></span> Absent</div>
+                <div class="legend-item"><span class="legend-dot bg-yellow-400"></span> Pending Work</div>
+                <div class="legend-item"><span class="legend-dot bg-purple-500"></span> Clusters</div>
+            </div>
+        </section>
+
+        <!-- Right: Intelligent Panel -->
+        <aside class="sidebar-right">
+            
+            <!-- Quick Access (Public Citizen Portal) -->
+            <div>
+                <div class="section-header">
+                    <span>Quick Access</span>
+                    <span class="text-[10px] bg-green-50 text-green-600 px-2 py-1 rounded font-bold border border-green-100">PUBLIC</span>
+                </div>
+                <div class="quick-access-grid">
+                    <!-- Report Waste -->
+                    <div class="quick-access-card qa-red" onclick="openReportWaste()" title="Report a waste issue in your area">
+                        <div class="qa-icon-wrap"><i class="fas fa-trash-alt"></i></div>
+                        <div class="qa-title">Report Waste</div>
+                        <div class="qa-desc">Submit waste complaints</div>
+                    </div>
+                    <!-- Collection Schedule -->
+                    <div class="quick-access-card qa-blue" onclick="openSchedule()" title="View ward-wise collection schedule">
+                        <div class="qa-icon-wrap"><i class="fas fa-calendar-alt"></i></div>
+                        <div class="qa-title">Schedule</div>
+                        <div class="qa-desc">Ward-wise timing</div>
+                    </div>
+                    <!-- Track Complaint -->
+                    <div class="quick-access-card qa-orange" onclick="openTrackComplaint()" title="Track your complaint status">
+                        <div class="qa-icon-wrap"><i class="fas fa-search"></i></div>
+                        <div class="qa-title">Track Complaint</div>
+                        <div class="qa-desc">Check complaint status</div>
+                    </div>
+                    <!-- Live Map -->
+                    <div class="quick-access-card qa-green" onclick="focusLiveMap()" title="See live cleaning activity on map">
+                        <div class="qa-icon-wrap"><i class="fas fa-map-marked-alt"></i></div>
+                        <div class="qa-title">Live Map</div>
+                        <div class="qa-desc">View cleaning activity</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Intelligence (Dynamic Feed) -->
+            <div class="flex flex-col flex-1 overflow-hidden mt-4">
+                <div class="section-header flex justify-between items-center">
+                    <span>Live Intelligence</span>
+                    <div class="flex items-center gap-2">
+                        <span id="liveIntelRefreshDot" class="w-2 h-2 rounded-full bg-red-400 animate-pulse inline-block"></span>
+                        <span class="text-[10px] bg-red-50 text-red-500 px-2 py-1 rounded font-bold">● LIVE</span>
+                    </div>
+                </div>
+
+                <div id="liveIntelFeed" class="alerts-container space-y-2">
+                    <!-- JS renders alert cards here -->
+                    <div class="intel-empty-state">
+                        <i class="fas fa-satellite-dish text-slate-300 text-2xl"></i>
+                        <p>Connecting to live feed...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Summary -->
+            {% comment %} <div class="bg-slate-800 text-slate-300 p-4 rounded-xl text-xs flex justify-between mt-auto">
+                <div class="text-center">
+                    <div class="font-bold text-white text-lg">{{ present_employees }}</div>
+                    <div>Present</div>
+                </div>
+                <div class="text-center">
+                    <div class="font-bold text-green-400 text-lg">12</div>
+                    <div>On Field</div>
+                </div>
+                <div class="text-center">
+                    <div class="font-bold text-orange-400 text-lg">{{ pending_works_count }}</div>
+                    <div>Pending</div> {% endcomment %}
+                {% comment %} </div> {% endcomment %}
+            </div>
+
+        </aside>
+
+    </main>
+
+    <style>
+        /* ---- LIVE INTELLIGENCE CARDS ---- */
+        .intel-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #94a3b8;
+            border-radius: 12px;
+            padding: 11px 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            cursor: default;
+            transition: all 0.2s;
+            animation: intel-slide-in 0.35s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .intel-card:hover { transform: translateX(3px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .intel-card.ci-blue   { border-left-color: #3b82f6; }
+        .intel-card.ci-green  { border-left-color: #10b981; }
+        .intel-card.ci-orange { border-left-color: #f59e0b; }
+        .intel-card.ci-red    { border-left-color: #ef4444; }
+        .ci-icon {
+            width: 34px; height: 34px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; flex-shrink: 0;
+        }
+        .ci-blue   .ci-icon { background:#eff6ff; color:#3b82f6; }
+        .ci-green  .ci-icon { background:#ecfdf5; color:#10b981; }
+        .ci-orange .ci-icon { background:#fffbeb; color:#f59e0b; }
+        .ci-red    .ci-icon { background:#fef2f2; color:#ef4444; }
+        .ci-body { flex: 1; min-width: 0; }
+        .ci-title { font-size: 12px; font-weight: 700; color: #0f172a; margin-bottom: 2px; }
+        .ci-msg   { font-size: 10.5px; color: #64748b; line-height: 1.4; }
+        .ci-new-badge {
+            position: absolute; top: 8px; right: 8px;
+            background: #ef4444; color: #fff;
+            font-size: 8px; font-weight: 800; letter-spacing: 0.5px;
+            padding: 1px 5px; border-radius: 10px;
+            animation: badge-pulse 1.5s ease-in-out infinite;
+        }
+        .intel-empty-state {
+            text-align: center; padding: 24px 0;
+            color: #94a3b8; font-size: 12px;
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+        }
+        @keyframes intel-slide-in {
+            from { opacity: 0; transform: translateX(-12px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes badge-pulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.5; }
+        }
+        
+        .marker-pin {
+            width: 28px; height: 28px; /* Smaller Size */
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            background-size: cover; background-position: center; background-color: #fff;
+            z-index: 20; position: relative;
+            transition: transform 0.2s;
+        }
+        .marker-pin:hover { transform: scale(1.2); z-index: 30; border-color: white !important; }
+
+        .marker-glow {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            opacity: 0.5;
+            z-index: 10;
+            filter: blur(2px);
+        }
+    </style>
+
+    <!-- Login Modal -->
+    <div class="login-modal-overlay" id="loginModal">
+        <div class="login-card-modal">
+            <button onclick="closeLoginModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fas fa-times text-xl"></i></button>
+            
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600 text-2xl">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800">Officer Login</h2>
+                <p class="text-sm text-slate-500 mt-1">Authorized municipal personnel only.</p>
+            </div>
+
+            <form method="POST" action="{% url 'login' %}">
+                {% csrf_token %}
+                
+                <div class="space-y-4">
+                    <div class="relative">
+                        <i class="fas fa-layer-group absolute left-4 top-3.5 text-slate-400"></i>
+                        <select name="user_type" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-green-500 focus:bg-white transition-all appearance-none" required>
+                            <option value="">Select Department</option>
+                            <option value="admin">Administration</option>
+                            <option value="official">Unit Officer</option>
+                            <option value="employee">Field Staff</option>
+                        </select>
+                    </div>
+
+                    <div class="relative">
+                        <i class="far fa-user absolute left-4 top-3.5 text-slate-400"></i>
+                        <input type="text" name="username" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-green-500 focus:bg-white transition-all" placeholder="Username ID" required autocomplete="off">
+                    </div>
+
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-4 top-3.5 text-slate-400"></i>
+                        <input type="password" name="password" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-green-500 focus:bg-white transition-all" placeholder="Secure Password" required>
+                    </div>
+                </div>
+
+                {% if error %}
+                <div class="mt-4 text-center text-red-500 text-sm bg-red-50 p-2 rounded-lg border border-red-100 font-semibold">{{ error }}</div>
+                {% endif %}
+
+                <button type="submit" class="btn-login-big mt-6">
+                    Authenticate Access
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- Clock ---
+        setInterval(() => {
+            document.getElementById('liveClock').innerHTML = new Date().toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }, 1000);
+
+        // --- Modals ---
+        function openLoginModal() {
+            document.getElementById('loginModal').classList.add('active');
+        }
+        function closeLoginModal() {
+            document.getElementById('loginModal').classList.remove('active');
+        }
+        document.getElementById('loginModal').addEventListener('click', function(e) {
+            if (e.target === this) closeLoginModal();
+        });
+
+        // --- Charts ---
+        new Chart(document.getElementById('employeePieChart'), {
+            type: 'pie',
+            data: {
+                labels: ['Present', 'Absent', 'Leave'],
+                datasets: [{
+                    data: [{{ present_employees }}, {{ absent_employees }}, {{ leave_count|default:"0" }}], 
+                    backgroundColor: ['#10b981', '#ef4444', '#f59e0b'],
+                    borderWidth: 0
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, layout: { padding: 0 } }
+        });
+
+
+
+        // --- Map ---
+        const map = L.map('map', {
+            zoomControl: false,
+            attributionControl: false,
+            preferCanvas: true,
+            minZoom: 10,   // don't allow zooming out past district view
+            maxZoom: 21    // allow deep zoom — tiles will be upscaled, never blank
+        }).setView([10.7867, 76.6548], 17);
+
+        // ── HD Satellite Base Layer (Esri World Imagery) ──────────────────────
+        // maxNativeZoom: 18  → tiles are only natively available up to zoom 18
+        //                       for deeper zooms Leaflet upscales the zoom-18 tiles
+        //                       so the map stays VISIBLE (slightly softer) instead
+        //                       of going white/grey "data not available"
+        // maxZoom: 21        → must match or exceed the map's own maxZoom
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, USGS, AEX, GeoEye',
+            maxZoom: 21,
+            maxNativeZoom: 18,
+            tileSize: 256,
+            zoomOffset: 0,
+            detectRetina: true,
+            crossOrigin: true
+        }).addTo(map);
+
+        // ── Sharp Label Overlay (roads, place names) ─────────────────────────
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '',
+            maxZoom: 21,
+            maxNativeZoom: 18,
+            tileSize: 256,
+            zoomOffset: 0,
+            detectRetina: true,
+            opacity: 0.85
+        }).addTo(map);
+
+        // State Management for Dynamic Logic
+        const mapState = {
+            employees: true, // Default ON
+            works: false,
+            clusters: false,
+            wards: false
+        };
+
+        const layerGroups = {
+            employees: L.featureGroup().addTo(map),
+            clusters: L.featureGroup(), 
+            wards: L.featureGroup() // Changed to FeatureGroup
+            // Works layer removed as per "Single marker layer" requirement
+        };
+
+        // 1. Employee Markers (Single Source of Truth)
+        const activeEmployees = [
+            {% for emp in employee_locations %}
+            {
+                loc: [{{ emp.lat }}, {{ emp.lng }}],
+                status: '{{ emp.status }}',
+                name: '{{ emp.name|escapejs }}',
+                work: '{{ emp.work|escapejs }}',
+                task_time: '{{ emp.time }}',
+                photo: '{{ emp.photo|default:"https://via.placeholder.com/50" }}'
+            },
+            {% endfor %}
+        ];
+
+        // Helper to generate popup content based on state
+        function getPopupContent(e) {
+            let html = '';
+            
+            // 1. Employee Details Section
+            if (mapState.employees) {
+                let color = '#10b981';
+                if(e.status === 'absent') color = '#ef4444';
+                if(e.status === 'supervisor') color = '#3b82f6';
+                
+                html += `
+                    <div class="text-center min-w-[150px] mb-2">
+                        <div class="w-10 h-10 rounded-full mx-auto mb-2 border-2" style="border-color:${color}; background:url('${e.photo}') center/cover;"></div>
+                        <div class="font-bold text-slate-800 text-sm">${e.name}</div>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold text-white uppercase tracking-wider" style="background:${color}">${e.status}</span>
+                        <div class="text-[10px] text-slate-400 mt-1 flex items-center justify-center gap-1">
+                            <i class="far fa-clock"></i> ${e.task_time}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Separator if both are ON
+            if (mapState.employees && mapState.works) {
+                html += `<div class="border-t border-slate-200 my-2"></div>`;
+            }
+
+            // 2. Work Details Section
+            if (mapState.works) {
+                html += `
+                    <div class="text-center min-w-[150px]">
+                        <div class="text-[10px] uppercase text-slate-400 font-bold mb-1">Current Assignment</div>
+                        <div class="font-bold text-slate-700 text-xs mb-1">${e.work || 'No Active Task'}</div>
+                        <div class="flex justify-center gap-2 text-[10px]">
+                            <span class="bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded">Sector 4</span>
+                            <span class="bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded">High Priority</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            return html || '<div class="text-center text-xs text-slate-500">No Details Selected</div>';
+        }
+
+        // --- Marker Size Helper (zoom responsive) ---
+        function getMarkerSize(zoom) {
+            if (zoom >= 17) return 42;
+            if (zoom >= 16) return 34;
+            if (zoom >= 15) return 26;
+            if (zoom >= 14) return 18;
+            if (zoom >= 13) return 13;
+            return 9;
+        }
+
+        // --- Build DivIcon for a given employee & size ---
+        function buildEmployeeIcon(e, size) {
+            let color = '#10b981';
+            if (e.status === 'absent')     color = '#ef4444';
+            if (e.status === 'supervisor') color = '#3b82f6';
+
+            const tipH   = Math.max(6, Math.round(size * 0.35));
+            const total  = size + tipH;
+            const pulse  = size + 8;
+
+            return L.divIcon({
+                className: 'emp-marker-wrap',
+                html: `
+                    <div style="
+                        position:relative;
+                        width:${size}px;
+                        height:${total}px;
+                        filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35));
+                    ">
+                        <!-- Pulse ring (visible at larger sizes) -->
+                        ${ size >= 26 ? `<div style="
+                            position:absolute;
+                            top:50%; left:50%;
+                            transform:translate(-50%,-60%);
+                            width:${pulse}px; height:${pulse}px;
+                            border-radius:50%;
+                            border:2px solid ${color};
+                            opacity:0.45;
+                            animation:emp-pulse 2s ease-out infinite;
+                            pointer-events:none;
+                        "></div>` : '' }
+                        <!-- Pin circle with photo -->
+                        <div style="
+                            width:${size}px; height:${size}px;
+                            border-radius:50%;
+                            background: url('${e.photo}') center/cover #fff;
+                            border: ${Math.max(2, size*0.1)}px solid ${color};
+                            box-sizing:border-box;
+                            position:absolute; top:0; left:0;
+                        "></div>
+                        <!-- Pointer tip -->
+                        <div style="
+                            position:absolute;
+                            bottom:0;
+                            left:50%;
+                            transform:translateX(-50%);
+                            width:0; height:0;
+                            border-left:${Math.round(size*0.25)}px solid transparent;
+                            border-right:${Math.round(size*0.25)}px solid transparent;
+                            border-top:${tipH}px solid ${color};
+                        "></div>
+                    </div>
+                `,
+                iconSize:   [size, total],
+                iconAnchor: [size / 2, total]   // tip touches the coordinate
+            });
+        }
+
+        // Keep a reference list for zoom-resize
+        const employeeMarkers = [];
+
+        activeEmployees.forEach((e, index) => {
+            // Jitter
+            const jitter = 0.0004;
+            const lat = e.loc[0] + (Math.random() - 0.5) * jitter;
+            const lng = e.loc[1] + (Math.random() - 0.5) * jitter;
+
+            const marker = L.marker([lat, lng], {
+                icon: buildEmployeeIcon(e, getMarkerSize(map.getZoom()))
+            });
+
+            marker.data = e;
+            marker.bindPopup(getPopupContent(e));
+            marker.addTo(layerGroups.employees);
+            employeeMarkers.push(marker);
+        });
+
+        // Zoom-responsive: resize all markers on zoom change
+        map.on('zoomend', function() {
+            const sz = getMarkerSize(map.getZoom());
+            employeeMarkers.forEach(m => m.setIcon(buildEmployeeIcon(m.data, sz)));
+        });
+
+        // Auto-Focus — zoom in close to employee markers on load
+        if(activeEmployees.length > 0) {
+            map.fitBounds(layerGroups.employees.getBounds().pad(0.15), { maxZoom: 17 });
+        }
+
+        // 3. Cluster Markers (Unchanged logic, separate layer)
+        const clusterLocs = [
+            {% for c in cluster_locations %}
+            { loc: [{{ c.lat }}, {{ c.lng }}], name: '{{ c.name|escapejs }}' },
+            {% endfor %}
+        ];
+        clusterLocs.forEach(c => {
+             L.circleMarker(c.loc, {
+                radius: 5, fillColor: '#8b5cf6', color: '#fff', weight: 1, opacity: 0.8, fillOpacity: 0.6
+            }).bindPopup(`<div class="font-bold text-xs text-purple-600">${c.name}</div>`).addTo(layerGroups.clusters);
+        });
+
+
+        function toggleLayer(name) {
+            // 1. Update State
+            mapState[name] = !mapState[name];
+            
+            // 2. Update Button Visuals
+            const btn = document.querySelector(`[onclick="toggleLayer('${name}')"]`);
+            if (mapState[name]) {
+                btn.classList.add('active');
+                btn.querySelector('i').className = 'fas fa-toggle-on text-blue-500 text-lg';
+            } else {
+                btn.classList.remove('active');
+                btn.querySelector('i').className = 'fas fa-toggle-off text-slate-300 text-lg';
+            }
+
+            // 3. Handle Visibility & Content
+            if (name === 'employees' || name === 'works') {
+                const layer = layerGroups.employees;
+                const shouldShow = mapState.employees || mapState.works;
+                
+                if (shouldShow) {
+                    if (!map.hasLayer(layer)) map.addLayer(layer);
+                    // Update Popups for all markers
+                    layer.eachLayer(marker => {
+                        marker.setPopupContent(getPopupContent(marker.data));
+                    });
+                } else {
+                    if (map.hasLayer(layer)) map.removeLayer(layer);
+                }
+            } else if (name === 'clusters') {
+                // GeoJSON Loading Logic
+                const layer = layerGroups.clusters;
+                if (mapState.clusters) {
+                    if (!layer.geoJsonLoaded) {
+                        fetch("{% static 'geojson/cluster.geojson' %}")
+                            .then(response => response.json())
+                            .then(data => {
+                                const geoLayer = L.geoJSON(data, {
+                                    style: { color: '#f59e0b', weight: 2, fillOpacity: 0.2 },
+                                    onEachFeature: function (feature, layer) {
+                                        if (feature.properties && feature.properties.name) {
+                                            layer.bindPopup(feature.properties.name);
+                                        }
+                                    }
+                                });
+                                layer.addLayer(geoLayer);
+                                layer.geoJsonLoaded = true;
+                                if(mapState.clusters) { 
+                                    map.addLayer(layer);
+                                    map.fitBounds(layer.getBounds().pad(0.1));
+                                }
+                            })
+                            .catch(err => {
+                                console.error("Error loading GeoJSON:", err);
+                                map.addLayer(layer);
+                                map.fitBounds(layer.getBounds());
+                            });
+                    } else {
+                        map.addLayer(layer);
+                        map.fitBounds(layer.getBounds().pad(0.1));
+                    }
+                } else {
+                    if(map.hasLayer(layer)) map.removeLayer(layer);
+                    // Redirect to Employees
+                    if (layerGroups.employees.getLayers().length > 0) {
+                         map.fitBounds(layerGroups.employees.getBounds().pad(0.1));
+                    }
+                }
+            } else if (name === 'wards') {
+                // GeoJSON Loading Logic for Wards
+                const layer = layerGroups.wards;
+                if (mapState.wards) {
+                    if (!layer.geoJsonLoaded) {
+                        fetch("{% static 'geojson/s_ward_reprojected.geojson' %}")
+                            .then(response => response.json())
+                            .then(data => {
+                                const geoLayer = L.geoJSON(data, {
+                                    style: { color: '#06b6d4', weight: 1, fillOpacity: 0.1 }, // Cyan/Teal
+                                    onEachFeature: function (feature, layer) {
+                                        if (feature.properties && feature.properties.name) {
+                                            layer.bindPopup(feature.properties.name);
+                                        }
+                                    }
+                                });
+                                layer.addLayer(geoLayer);
+                                layer.geoJsonLoaded = true;
+                                if(mapState.wards) { 
+                                    map.addLayer(layer);
+                                    map.fitBounds(layer.getBounds().pad(0.1));
+                                }
+                            })
+                            .catch(err => {
+                                console.error("Error loading Wards GeoJSON:", err);
+                                map.addLayer(layer);
+                            });
+                    } else {
+                        map.addLayer(layer);
+                        map.fitBounds(layer.getBounds().pad(0.1));
+                    }
+                } else {
+                    if(map.hasLayer(layer)) map.removeLayer(layer);
+                    if (layerGroups.employees.getLayers().length > 0) {
+                         map.fitBounds(layerGroups.employees.getBounds().pad(0.1));
+                    }
+                }
+            } else {
+                // Fallback
+                const layer = layerGroups[name];
+                if(layer) {
+                    if (mapState[name]) map.addLayer(layer);
+                    else map.removeLayer(layer);
+                }
+            }
+        }
+
+        function zoomToAlert(loc, title) {
+            map.setView(loc, 16);
+            L.popup().setLatLng(loc).setContent(`<b style="color:#ef4444">${title}</b><br>Focusing on incident...`).openOn(map);
+        }
+
+        function toggleLayerMenu() {
+            const controls = document.querySelector('.map-controls-floating');
+            const btn = document.querySelector('.map-layer-icon');
+            controls.classList.toggle('visible');
+            btn.classList.toggle('active');
+        }
+
+        // ======= LIVE INTELLIGENCE AUTO-REFRESH =======
+        const INTEL_API_URL = '/api/live-intelligence/';
+        const INTEL_REFRESH_MS = 45000; // 45 seconds
+
+        const intelColorMap = {
+            blue:   'ci-blue',
+            green:  'ci-green',
+            orange: 'ci-orange',
+            red:    'ci-red'
+        };
+
+        function renderIntelCard(alert, isFirst) {
+            const colorClass = intelColorMap[alert.color] || 'ci-blue';
+            const newBadge = isFirst
+                ? '<span class="ci-new-badge">NEW</span>'
+                : '';
+            return `
+                <div class="intel-card ${colorClass}">
+                    ${newBadge}
+                    <div class="ci-icon"><i class="fas ${alert.icon}"></i></div>
+                    <div class="ci-body">
+                        <div class="ci-title">${alert.title}</div>
+                        <div class="ci-msg">${alert.message}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function fetchLiveIntelligence() {
+            const dot = document.getElementById('liveIntelRefreshDot');
+            if (dot) { dot.style.background = '#3b82f6'; }  // turn blue while loading
+
+            fetch(INTEL_API_URL)
+                .then(r => r.json())
+                .then(data => {
+                    const feed = document.getElementById('liveIntelFeed');
+                    if (!feed) return;
+
+                    if (data.alerts && data.alerts.length > 0) {
+                        feed.innerHTML = data.alerts
+                            .map((a, i) => renderIntelCard(a, i === 0))
+                            .join('');
+                    } else {
+                        feed.innerHTML = `
+                            <div class="intel-empty-state">
+                                <i class="fas fa-check-circle text-green-300 text-2xl"></i>
+                                <p>No live updates at this time.</p>
+                                <p style="font-size:10px;">All operations running smoothly.</p>
+                            </div>`;
+                    }
+                    if (dot) { dot.style.background = '#ef4444'; }  // back to red
+                })
+                .catch(() => {
+                    if (dot) { dot.style.background = '#ef4444'; }
+                });
+        }
+
+        // Initial load + periodic refresh
+        fetchLiveIntelligence();
+        setInterval(fetchLiveIntelligence, INTEL_REFRESH_MS);
+
+        // ======= CITIZEN PORTAL FUNCTIONS =======
+        function openReportWaste() { document.getElementById('reportWasteModal').classList.add('active'); }
+        function closeReportWaste() { document.getElementById('reportWasteModal').classList.remove('active'); }
+
+        async function submitWasteReport() {
+            const type = document.getElementById('wasteType').value;
+            const ward = document.getElementById('wasteWard').value;
+            const phone = document.getElementById('wastePhone').value;
+            const location = document.getElementById('wasteLocation').value;
+            const desc = document.getElementById('wasteDesc').value;
+
+            if (!type || !ward) {
+                document.getElementById('wasteType').style.borderColor = type ? '#e2e8f0' : '#ef4444';
+                document.getElementById('wasteWard').style.borderColor = ward ? '#e2e8f0' : '#ef4444';
+                return;
+            }
+
+            const btn = document.querySelector('#reportWasteForm button');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i>Submitting...';
+
+            const formData = new FormData();
+            formData.append('category', type);
+            formData.append('ward_number', ward);
+            formData.append('phone', phone);
+            formData.append('address', location);
+            formData.append('description', desc);
+            formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+            try {
+                const res = await fetch("{% url 'submit_grievance' %}", {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    document.getElementById('complaintIdDisplay').textContent = data.complaint_id;
+                    document.getElementById('wasteFormContent').style.display = 'none';
+                    document.getElementById('wasteSuccessContent').style.display = 'block';
+                } else {
+                    alert("Error: " + data.message);
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Network error. Please try again.");
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        function resetWasteForm() {
+            document.getElementById('wasteFormContent').style.display = 'block';
+            document.getElementById('wasteSuccessContent').style.display = 'none';
+            document.getElementById('reportWasteForm').reset();
+            closeReportWaste();
+        }
+
+        function openSchedule()      { document.getElementById('scheduleModal').classList.add('active'); }
+        function closeSchedule()     { document.getElementById('scheduleModal').classList.remove('active'); }
+        function openTrackComplaint(){ document.getElementById('trackModal').classList.add('active'); }
+        function closeTrackModal()   {
+            document.getElementById('trackModal').classList.remove('active');
+            document.getElementById('trackResult').style.display = 'none';
+            document.getElementById('complaintInput').value = '';
+        }
+
+        function lookupComplaint() {
+            const val = document.getElementById('complaintInput').value.trim();
+            if (!val) return;
+            // Simulate a result (replace with real API endpoint when available)
+            const statuses = [
+                { badge:'ts-pending',  label:'Pending',     officer:'Ward Supervisor A' },
+                { badge:'ts-progress', label:'In Progress', officer:'Sanitation Inspector B' },
+                { badge:'ts-resolved', label:'Resolved',    officer:'Field Officer C' },
+            ];
+            const s = statuses[Math.floor(Math.random()*statuses.length)];
+            const types = ['Garbage not collected','Overflowing Bin','Illegal Dumping','Street Waste'];
+            document.getElementById('trackComplaintId').textContent = val.toUpperCase();
+            document.getElementById('trackStatusBadge').className = 'track-status-badge ' + s.badge;
+            document.getElementById('trackStatusBadge').textContent = s.label;
+            document.getElementById('trackLocation').textContent = 'Palakkad Municipality Area';
+            document.getElementById('trackType').textContent = types[Math.floor(Math.random()*types.length)];
+            document.getElementById('trackDate').textContent = new Date().toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'});
+            document.getElementById('trackOfficer').textContent = s.officer;
+            document.getElementById('trackResult').style.display = 'block';
+        }
+
+        function focusLiveMap() {
+            const mapEl = document.querySelector('.map-section');
+            mapEl.scrollIntoView({ behavior: 'smooth' });
+            mapEl.style.transition = 'box-shadow 0.4s';
+            mapEl.style.boxShadow = '0 0 0 4px rgba(16,185,129,0.55)';
+            setTimeout(() => { mapEl.style.boxShadow = ''; }, 2200);
+        }
+
+        // Close any citizen modal when clicking the dark overlay
+        document.querySelectorAll('.citizen-modal-overlay').forEach(el => {
+            el.addEventListener('click', e => { if(e.target === el) el.classList.remove('active'); });
+        });
+    </script>
+
+    <!-- ===== CITIZEN PORTAL MODALS ===== -->
+
+    <!-- 1. Report Waste Modal -->
+    <div class="citizen-modal-overlay" id="reportWasteModal">
+        <div class="citizen-modal">
+            <div class="citizen-modal-accent" style="background:linear-gradient(90deg,#ef4444,#f87171)"></div>
+            <div class="citizen-modal-header">
+                <div>
+                    <h3><i class="fas fa-trash-alt text-red-500 mr-2"></i>Report Waste Issue</h3>
+                    <p>Help us keep Palakkad clean. Your report is important.</p>
+                </div>
+                <button class="citizen-modal-close" onclick="closeReportWaste()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="citizen-modal-body">
+                <!-- Form -->
+                <div id="wasteFormContent">
+                    <form id="reportWasteForm" onsubmit="return false;">
+                        <div class="citizen-form-group">
+                            <label>Issue Type <span class="text-red-500">*</span></label>
+                            <select id="wasteType">
+                                <option value="">-- Select issue type --</option>
+                                <option>Garbage not collected</option>
+                                <option>Overflowing / Damaged Bin</option>
+                                <option>Illegal Dumping</option>
+                                <option>Dead Animal on Road</option>
+                                <option>Street / Drain Waste</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                            <div class="citizen-form-group">
+                                <label>Ward Number <span class="text-red-500">*</span></label>
+                                <input type="number" id="wasteWard" placeholder="e.g. 7" min="1" max="53">
+                            </div>
+                            <div class="citizen-form-group">
+                                <label>Your Phone</label>
+                                <input type="tel" id="wastePhone" placeholder="+91 9XXXXXXXXX">
+                            </div>
+                        </div>
+                        <div class="citizen-form-group">
+                            <label>Location / Landmark</label>
+                            <input type="text" id="wasteLocation" placeholder="e.g. Near Head Post Office">
+                        </div>
+                        <div class="citizen-form-group">
+                            <label>Additional Details</label>
+                            <textarea id="wasteDesc" placeholder="Describe the issue briefly..."></textarea>
+                        </div>
+                        <button class="citizen-btn citizen-btn-red" onclick="submitWasteReport()">
+                            <i class="fas fa-paper-plane mr-2"></i>Submit Complaint
+                        </button>
+                    </form>
+                </div>
+                <!-- Success State -->
+                <div id="wasteSuccessContent" style="display:none;text-align:center;padding:20px 0;">
+                    <div style="width:64px;height:64px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+                        <i class="fas fa-check text-green-500 text-2xl"></i>
+                    </div>
+                    <div style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:6px;">Complaint Submitted!</div>
+                    <div style="font-size:13px;color:#64748b;margin-bottom:6px;">Your complaint ID is <span id="complaintIdDisplay" style="font-weight:700;color:#3b82f6;"></span></div>
+                    <div style="font-size:12px;color:#94a3b8;margin-bottom:20px;">Our team will respond within 24 hours.</div>
+                    <button class="citizen-btn citizen-btn-outline" onclick="resetWasteForm()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Collection Schedule Modal -->
+    <div class="citizen-modal-overlay" id="scheduleModal">
+        <div class="citizen-modal">
+            <div class="citizen-modal-accent" style="background:linear-gradient(90deg,#3b82f6,#60a5fa)"></div>
+            <div class="citizen-modal-header">
+                <div>
+                    <h3><i class="fas fa-calendar-alt text-blue-500 mr-2"></i>Collection Schedule</h3>
+                    <p>Ward-wise waste collection timings — Palakkad Municipality</p>
+                </div>
+                <button class="citizen-modal-close" onclick="closeSchedule()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="citizen-modal-body">
+                <div style="background:#eff6ff;border-radius:10px;padding:10px 14px;font-size:12px;color:#1d4ed8;margin-bottom:14px;">
+                    <i class="fas fa-info-circle mr-1"></i> Collection begins at <strong>6:00 AM</strong>. Please keep bins outside by <strong>5:45 AM</strong>.
+                </div>
+                <table class="schedule-table">
+                    <thead>
+                        <tr>
+                            <th>Ward</th><th>Area Name</th><th>Days</th><th>Type</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Ward 1–4</td><td>Town Hall Area</td><td>Mon, Wed, Fri</td><td><span class="badge-wet">Wet</span> <span class="badge-dry">Dry</span></td></tr>
+                        <tr><td>Ward 5–8</td><td>Fort Maidan Area</td><td>Tue, Thu, Sat</td><td><span class="badge-wet">Wet</span></td></tr>
+                        <tr><td>Ward 9–12</td><td>Kalmandapam Zone</td><td>Daily</td><td><span class="badge-both">Both</span></td></tr>
+                        <tr><td>Ward 13–16</td><td>Olavakkode</td><td>Mon, Thu</td><td><span class="badge-dry">Dry</span></td></tr>
+                        <tr><td>Ward 17–20</td><td>Eruthempathy</td><td>Wed, Sat</td><td><span class="badge-both">Both</span></td></tr>
+                        <tr><td>Ward 21–24</td><td>Pattambi Road</td><td>Tue, Fri</td><td><span class="badge-wet">Wet</span></td></tr>
+                        <tr><td>Ward 25–30</td><td>Sulthanpet</td><td>Mon, Wed, Sat</td><td><span class="badge-both">Both</span></td></tr>
+                        <tr><td>Ward 31–40</td><td>East &amp; West Zone</td><td>Daily</td><td><span class="badge-wet">Wet</span> <span class="badge-dry">Dry</span></td></tr>
+                        <tr><td>Ward 41–53</td><td>Outer Wards</td><td>Mon, Thu, Sat</td><td><span class="badge-dry">Dry</span></td></tr>
+                    </tbody>
+                </table>
+                <div style="font-size:11px;color:#94a3b8;margin-top:12px;text-align:center;">For exact timings contact: <strong>0491-2505300</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Track Complaint Modal -->
+    <div class="citizen-modal-overlay" id="trackModal">
+        <div class="citizen-modal">
+            <div class="citizen-modal-accent" style="background:linear-gradient(90deg,#f59e0b,#fbbf24)"></div>
+            <div class="citizen-modal-header">
+                <div>
+                    <h3><i class="fas fa-search text-yellow-500 mr-2"></i>Track Complaint</h3>
+                    <p>Enter your complaint ID or registered phone number</p>
+                </div>
+                <button class="citizen-modal-close" onclick="closeTrackModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="citizen-modal-body">
+                <div class="citizen-form-group">
+                    <label>Complaint ID or Phone Number</label>
+                    <input type="text" id="complaintInput" placeholder="e.g. PKD-2026-00142 or 9876543210">
+                </div>
+                <button class="citizen-btn citizen-btn-primary" onclick="lookupComplaint()">
+                    <i class="fas fa-search mr-2"></i>Search
+                </button>
+                <!-- Result -->
+                <div class="track-result-box" id="trackResult">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                        <div style="font-size:13px;font-weight:700;color:#0f172a;">Complaint <span id="trackComplaintId"></span></div>
+                        <span class="track-status-badge ts-progress" id="trackStatusBadge">In Progress</span>
+                    </div>
+                    <div style="font-size:12px;color:#64748b;margin-bottom:6px;"><i class="fas fa-map-marker-alt text-red-400 mr-1"></i><span id="trackLocation">—</span></div>
+                    <div style="font-size:12px;color:#64748b;margin-bottom:6px;"><i class="fas fa-tag text-blue-400 mr-1"></i><span id="trackType">—</span></div>
+                    <div style="font-size:12px;color:#64748b;"><i class="far fa-clock text-slate-400 mr-1"></i>Filed on <span id="trackDate">—</span></div>
+                    <div style="margin-top:12px;background:#f8fafc;border-radius:8px;padding:10px;font-size:11px;color:#64748b;">
+                        <i class="fas fa-user-check text-green-500 mr-1"></i>Assigned to <strong id="trackOfficer">—</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

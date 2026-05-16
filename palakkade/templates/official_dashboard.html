@@ -1,0 +1,564 @@
+{% comment %} <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Official Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #0c0b0bff, #a4efeeff);
+            font-family:'Poppins',sans-serif;
+            color: #fff;
+        }
+
+        .logout-btn {
+            position:absolute;
+            top: 20px;
+            right: 30px;
+            z-index: 10;
+            padding: 6px 14px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.3);
+            transition: 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: #b81515ff;
+            color: #fff;
+            transform: scale(1.05);
+        }
+
+        h2.dashboard-heading {
+             text-align: center;
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-top: 60px;
+            margin-bottom: 50px;
+    
+            }
+
+        @keyframes float {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-14px); }
+            100% { transform: translateY(0); }
+        }
+
+        .dashboard-card {
+            border-radius: 20px;
+            padding: 25px;
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+            color: #fff;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .dashboard-card .icon {
+            font-size: 38px;
+            margin-bottom: 15px;
+        }
+
+        .dashboard-card h5 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .dashboard-card .btn {
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 20px;
+            transition: 0.3s ease;
+        }
+
+        .dashboard-card .btn:hover {
+            transform: scale(1.05);
+        }
+
+        .dashboard-section {
+            margin-top: 30px;
+            margin-bottom: 60px;
+        }
+
+        @media (max-width: 768px) {
+            .bubble {
+                padding: 20px 10px;
+            }
+            h2.dashboard-heading {
+                font-size: 1.8rem;
+            }
+        }
+
+        /* Remove this existing .bubble block */
+
+/* New rectangular box style */
+.rect-card {
+    padding: 20px;
+    border-radius: 12px;
+    color: #fff;
+    animation: floatRect 4s ease-in-out infinite;
+    transition: transform 0.3s ease;
+}
+
+.rect-card:hover {
+    transform: scale(1.05);
+}
+
+.rect-card .value {
+    font-size: 26px;
+    font-weight: 700;
+}
+
+.rect-card .label {
+    font-size: 14px;
+    opacity: 0.9;
+}
+
+/* Floating animation */
+@keyframes floatRect {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-6px);
+    }
+}
+    
+.top-spacer {
+    margin-top: 100px;
+    margin-bottom: 50px;
+}
+
+
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@500&display=swap');
+
+.welcome-small {
+    font-family: 'Roboto Slab',serif; /* Modern serif font */
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #ffffff;
+    margin-left: 15px;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.4);
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease;
+    display: inline-block;
+   /*background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));*/
+    padding: 6px 14px;
+    border-radius: 10px;
+    backdrop-filter: blur(4px);
+}
+
+.welcome-small:hover {
+    color: #a4efee;
+    text-shadow: 0 0 8px rgba(164, 239, 238, 0.8);
+    transform: scale(1.03);
+}
+
+    </style>
+</head>
+<body>
+ <div class="d-flex justify-content-between align-items-center px-4 pt-4 mb-4">
+    <small class="welcome-small">Welcome, {{ official.first_name }} 😊</small>
+    <a href="{% url 'login' %}" class="logout-btn position-static">Logout</a>
+</div>
+
+
+<div class="top-spacer"></div>
+
+
+
+    <!-- Overview Rectangles -->
+<div class="row text-center mb-5">
+    <div class="col-md-3 col-6 mb-3">
+        <div class="rect-card bg-success shadow">
+            <div class="value">{{ total_employees }}</div>
+            <div class="label">Total Employees</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6 mb-3">
+        <div class="rect-card bg-primary shadow">
+            <div class="value">{{ total_present }}</div>
+            <div class="label">Present Today</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6 mb-3">
+        <div class="rect-card bg-danger shadow">
+            <div class="value">{{ total_leaves }}</div>
+            <div class="label">On Leave</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6 mb-3">
+        <div class="rect-card bg-info shadow">
+            <div class="value">{{ allocated_wards }}</div>
+            <div class="label">Wards Allocated</div>
+        </div>
+    </div>
+</div>
+
+
+    <!-- Dashboard Cards -->
+    <div class="row g-4 dashboard-section justify-content-center">
+        <div class="col-md-4">
+            <div class="dashboard-card">
+                <div class="icon">📋</div>
+                <h5>Assign Work</h5>
+                <a href="{% url 'assign_work' %}" class="btn btn-warning">➕ Assign Work</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="dashboard-card">
+                <div class="icon">📅</div>
+                <h5>Work Schedule</h5>
+                <a href="{% url 'today_schedule' %}" class="btn btn-primary">View</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="dashboard-card">
+                <div class="icon">🧍‍♂️</div>
+                <h5>Attendance</h5>
+                <a href="{% url 'present_employees' %}" class="btn btn-info">View</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="dashboard-card">
+                <div class="icon">👨‍🔧</div>
+                <h5>All Employees</h5>
+                <a href="{% url 'all_employees' %}" class="btn btn-success">View</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="dashboard-card">
+                <div class="icon">📊</div>
+                <h5>Attendance History</h5>
+                <a href="{% url 'attendance_history_page' %}" class="btn btn-dark">History</a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="dashboard-card">
+                <div class="icon">🗂️</div>
+                <h5>verify Works</h5>
+                <a href="{% url 'verify_submissions' %}" class="btn btn-light text-dark">Review</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html> {% endcomment %}
+
+
+
+
+
+
+
+
+
+
+
+{% comment %} {% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Official Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- AOS -->
+  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+
+  <!-- Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@500&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #0c0b0bff, #a4efeeff);
+      font-family: 'Poppins', sans-serif;
+    }
+    .glass {
+      backdrop-filter: blur(14px);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+  </style>
+</head>
+<body class="text-white">
+
+  <!-- Header -->
+  <div class="flex justify-between items-center px-6 py-4 bg-opacity-40 glass rounded-b-xl shadow-lg">
+    <p class="text-lg font-semibold font-[Roboto Slab]">Welcome, {{ official.first_name }} 😊</p>
+    <a href="{% url 'login' %}" class="text-sm bg-red-600 hover:bg-red-700 px-4 py-2 rounded-full transition-all duration-300 shadow">Logout</a>
+  </div>
+
+  <!-- Spacer -->
+  <div class="mt-12"></div>
+
+  <!-- Overview Rectangles -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-6 px-6 py-6" data-aos="fade-up">
+    <div class="glass text-center py-6 rounded-xl shadow-lg hover:scale-105 transition" data-aos="zoom-in">
+      <div class="text-3xl font-bold">{{ total_employees }}</div>
+      <p class="text-sm opacity-90 mt-1">Total Employees</p>
+    </div>
+    <div class="glass text-center py-6 rounded-xl shadow-lg hover:scale-105 transition" data-aos="zoom-in">
+      <div class="text-3xl font-bold">{{ total_present }}</div>
+      <p class="text-sm opacity-90 mt-1">Present Today</p>
+    </div>
+    <div class="glass text-center py-6 rounded-xl shadow-lg hover:scale-105 transition" data-aos="zoom-in">
+      <div class="text-3xl font-bold">{{ total_leaves }}</div>
+      <p class="text-sm opacity-90 mt-1">On Leave</p>
+    </div>
+    <div class="glass text-center py-6 rounded-xl shadow-lg hover:scale-105 transition" data-aos="zoom-in">
+      <div class="text-3xl font-bold">{{ allocated_wards }}</div>
+      <p class="text-sm opacity-90 mt-1">Wards Allocated</p>
+    </div>
+  </div>
+
+  <!-- Dashboard Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 px-6 py-8" data-aos="fade-up">
+    <div class="glass p-6 rounded-2xl shadow-lg text-center hover:scale-105 transition-all duration-300" data-aos="fade-up">
+      <div class="text-4xl mb-2">📋</div>
+      <h3 class="text-xl font-semibold mb-2">Assign Work</h3>
+      <a href="{% url 'assign_work' %}" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-full transition">➕ Assign</a>
+    </div>
+
+    <div class="glass p-6 rounded-2xl shadow-lg text-center hover:scale-105 transition-all duration-300" data-aos="fade-up" data-aos-delay="100">
+      <div class="text-4xl mb-2">📅</div>
+      <h3 class="text-xl font-semibold mb-2">Work Schedule</h3>
+      <a href="{% url 'today_schedule' %}" class="bg-blue-500 hover:bg-blue-600 px-4 py-2 rounded-full text-white transition">View</a>
+    </div>
+
+    <div class="glass p-6 rounded-2xl shadow-lg text-center hover:scale-105 transition-all duration-300" data-aos="fade-up" data-aos-delay="200">
+      <div class="text-4xl mb-2">🧍‍♂️</div>
+      <h3 class="text-xl font-semibold mb-2">Attendance</h3>
+      <a href="{% url 'present_employees' %}" class="bg-cyan-500 hover:bg-cyan-600 px-4 py-2 rounded-full text-white transition">View</a>
+    </div>
+
+    <div class="glass p-6 rounded-2xl shadow-lg text-center hover:scale-105 transition-all duration-300" data-aos="fade-up" data-aos-delay="300">
+      <div class="text-4xl mb-2">👨‍🔧</div>
+      <h3 class="text-xl font-semibold mb-2">All Employees</h3>
+      <a href="{% url 'all_employees' %}" class="bg-green-500 hover:bg-green-600 px-4 py-2 rounded-full text-white transition">View</a>
+    </div>
+
+    <div class="glass p-6 rounded-2xl shadow-lg text-center hover:scale-105 transition-all duration-300" data-aos="fade-up" data-aos-delay="400">
+      <div class="text-4xl mb-2">📊</div>
+      <h3 class="text-xl font-semibold mb-2">Attendance History</h3>
+      <a href="{% url 'attendance_history_page' %}" class="bg-gray-800 hover:bg-gray-900 px-4 py-2 rounded-full text-white transition">History</a>
+    </div>
+
+    <div class="glass p-6 rounded-2xl shadow-lg text-center hover:scale-105 transition-all duration-300" data-aos="fade-up" data-aos-delay="500">
+      <div class="text-4xl mb-2">🗂️</div>
+      <h3 class="text-xl font-semibold mb-2">Verify Works</h3>
+      <a href="{% url 'verify_submissions' %}" class="bg-white text-black hover:bg-gray-200 px-4 py-2 rounded-full transition">Review</a>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+  <script>
+    AOS.init({ duration: 1000 });
+  </script>
+
+</body>
+</html>
+
+
+
+ 
+
+
+
+ {% endcomment %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Official Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to bottom, #e2f1f8, #f5faff);
+    }
+
+    .glass {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .animated-float {
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+  </style>
+
+  <!-- Leaflet GIS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="text-gray-800">
+
+<!-- Top Bar -->
+{% comment %} <div class="flex justify-between items-center p-4 bg-gradient-to-r from-blue-700 to-blue-900 text-white shadow-lg fixed top-0 w-full z-50">
+  <span class="text-lg font-semibold">Welcome, {{ official.first_name }} 👋</span>
+  <a href="{% url 'login' %}" class="bg-red-600 hover:bg-red-500 text-white font-medium px-4 py-2 rounded-full transition duration-300">Logout</a>
+</div> {% endcomment %}
+
+
+<!-- Top Bar -->
+<div class="flex justify-between items-center p-4 bg-gradient-to-r from-blue-700 to-blue-900 text-white shadow-lg fixed top-0 w-full z-50">
+  <span class="text-lg font-semibold">Welcome, {{ official.first_name }} 👋</span>
+  <div class="flex gap-2">
+    <a href="{% url 'view_grievances' %}" class="bg-red-600 hover:bg-red-500 text-white font-medium px-4 py-2 rounded-full transition duration-300">View Grievance</a>
+    <a href="{% url 'login' %}" class="bg-red-600 hover:bg-red-500 text-white font-medium px-4 py-2 rounded-full transition duration-300">Logout</a>
+  </div>
+</div>
+
+
+
+<!-- Spacer -->
+<div class="pt-24"></div>
+
+<!-- Stats Section -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-6 px-8 mt-8 mb-10">
+  <div class="p-6 rounded-xl text-white bg-gradient-to-br from-green-400 to-green-600 shadow-lg text-center animated-float" data-aos="fade-up">
+    <div class="text-3xl font-bold">{{ total_employees }}</div>
+    <div class="text-sm mt-1">Total Employees</div>
+  </div>
+  <div class="p-6 rounded-xl text-white bg-gradient-to-br from-blue-400 to-blue-600 shadow-lg text-center animated-float" data-aos="fade-up" data-aos-delay="100">
+    <div class="text-3xl font-bold">{{ total_present }}</div>
+    <div class="text-sm mt-1">Present Today</div>
+  </div>
+  <div class="p-6 rounded-xl text-white bg-gradient-to-br from-red-400 to-red-600 shadow-lg text-center animated-float" data-aos="fade-up" data-aos-delay="200">
+    <div class="text-3xl font-bold">{{ total_leaves }}</div>
+    <div class="text-sm mt-1">On Leave</div>
+  </div>
+   <div class="p-6 rounded-xl text-white bg-gradient-to-br from-purple-400 to-purple-600 shadow-lg text-center animated-float" data-aos="fade-up" data-aos-delay="300">
+    <div class="text-3xl font-bold">{{ allocated_wards }}</div>
+    <div class="text-sm mt-1">Wards Allocated</div>
+  </div>
+</div>
+
+<!-- GIS Map Section -->
+<div class="px-8 mb-10" data-aos="fade-up">
+  <div class="glass rounded-2xl overflow-hidden shadow-xl border border-white/20">
+    <div class="bg-blue-800/80 text-white px-6 py-3 font-semibold flex justify-between items-center">
+      <span>📍 Real-time Field Monitor</span>
+      <span class="text-xs bg-blue-600 px-2 py-1 rounded">LIVE VIEW</span>
+    </div>
+    <div id="officialMap" style="height: 350px; width: 100%;"></div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const map = L.map('officialMap').setView([10.7867, 76.6548], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    // Auto-locate
+    map.locate({setView: true, maxZoom: 16});
+    map.on('locationfound', function(e) {
+      L.marker(e.latlng).addTo(map).bindPopup("Current Position").openPopup();
+    });
+  });
+</script>
+
+<!-- Cards Section -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 px-8 pb-16">
+  <div class="glass rounded-2xl p-6 text-center hover:scale-105 transition" data-aos="zoom-in">
+    <div class="text-4xl mb-2">📋</div>
+    <h3 class="font-semibold text-lg mb-2">Assign Work</h3>
+    <a href="{% url 'assign_work' %}" class="bg-yellow-400 text-white font-semibold px-4 py-2 rounded-full hover:bg-yellow-500 transition">Assign Work</a>
+  </div>
+  <div class="glass rounded-2xl p-6 text-center hover:scale-105 transition" data-aos="zoom-in" data-aos-delay="100">
+    <div class="text-4xl mb-2">📅</div>
+    <h3 class="font-semibold text-lg mb-2">Work Schedule</h3>
+    <a href="{% url 'today_schedule' %}" class="bg-blue-500 text-white font-semibold px-4 py-2 rounded-full hover:bg-blue-600 transition">View</a>
+  </div>
+  <div class="glass rounded-2xl p-6 text-center hover:scale-105 transition" data-aos="zoom-in" data-aos-delay="200">
+    <div class="text-4xl mb-2">🧍‍♂️</div>
+    <h3 class="font-semibold text-lg mb-2">Attendance</h3>
+    <a href="{% url 'present_employees' %}" class="bg-teal-500 text-white font-semibold px-4 py-2 rounded-full hover:bg-teal-600 transition">View</a>
+  </div>
+  <div class="glass rounded-2xl p-6 text-center hover:scale-105 transition" data-aos="zoom-in" data-aos-delay="300">
+    <div class="text-4xl mb-2">👨‍🔧</div>
+    <h3 class="font-semibold text-lg mb-2">All Employees</h3>
+    <a href="{% url 'all_employees' %}" class="bg-green-600 text-white font-semibold px-4 py-2 rounded-full hover:bg-green-700 transition">View</a>
+  </div>
+  <div class="glass rounded-2xl p-6 text-center hover:scale-105 transition" data-aos="zoom-in" data-aos-delay="400">
+    <div class="text-4xl mb-2">🌍</div>
+    <h3 class="font-semibold text-lg mb-2">MAP VIEW </h3>
+    <a href="{% url 'gis_map' %}" class="bg-gray-800 text-white font-semibold px-4 py-2 rounded-full hover:bg-gray-900 transition">view</a>
+  </div>
+  <div class="glass rounded-2xl p-6 text-center hover:scale-105 transition" data-aos="zoom-in" data-aos-delay="500">
+    <div class="text-4xl mb-2">🗂️</div>
+    <h3 class="font-semibold text-lg mb-2">
+      Work Submissions
+      {% if special_pending > 0 %}
+      <span class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-6 w-6 flex items-center justify-center animate-bounce">
+        {{ special_pending }}
+      </span>
+      {% endif %}
+    </h3>
+    <a href="{% url 'verify_submissions' %}" class="bg-indigo-500 text-white font-semibold px-4 py-2 rounded-full hover:bg-indigo-600 transition">Review</a>
+  </div>
+</div>
+
+
+
+<!-- AOS Script -->
+<script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+<script>
+  AOS.init({ once: true, duration: 1000 });
+</script>
+
+</body>
+</html> 
+
+
+
+

@@ -1,0 +1,217 @@
+  {% comment %} <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Today's Work Schedule</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+</head>
+<body>
+<div class="container mt-5">
+    <h2 class="mb-4 text-success"> Scheduled Work ({{ today }})</h2>
+    {% if schedule %}
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover table-dark">
+            <thead class="table-success">
+                <tr>
+                    <th>Employee Name</th>
+                    <th>Scheduled Date</th>
+                    <th>Ward</th>
+                    <th>Area</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in schedule %}
+                    <tr>
+                        <td>{{ task.employee.user.get_full_name }}</td>
+                        <td>{{ task.date }}</td>
+                        <td>Ward {{ task.location.ward_number.ward_number }} - {{ task.location.ward_number.name }}</td>
+                        <td>{{ task.location.name }}</td>
+                        <td>{{ task.description }}</td>
+                        <td>
+                            {% if task.completion_status %}
+                                {{ task.completion_status|capfirst }}
+                            {% else %}
+                                Pending
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="text-warning">No work scheduled for today.</p>
+    {% endif %}
+    <!-- ✅ Properly aligned buttons -->
+    <div class="d-flex gap-3 mt-4">
+        <a href="{% url 'official_dashboard' %}" class="btn btn-outline-secondary">← Back to Dashboard</a>
+        <a href="{% url 'work_schedule_history' %}" class="btn btn-outline-secondary">Scheduled Work History</a>
+    </div>
+</div>
+</body>
+</html>   {% endcomment %}
+
+
+
+
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Today's Work Schedule</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+</head>
+<body class="bg-dark text-light">
+<div class="container mt-5">
+
+    <!-- Top bar buttons -->
+    <div class="d-flex justify-content-end mb-3">
+        <a href="{% url 'official_dashboard' %}" class="btn btn-outline-light shadow-sm">
+            ⬅️ Back to Dashboard
+        </a>
+    </div>
+
+    <h2 class="mb-4 text-success text-center">Scheduled Work ({{ today }})</h2>
+
+    <!-- Filter section -->
+    <div class="row align-items-end g-3 mb-3">
+        <div class="col-md-3">
+            <label for="date" class="form-label text-light">Date</label>
+            <input type="date" id="date" class="form-control" value="{{ today }}">
+        </div>
+        <div class="col-md-3">
+            <label for="ward" class="form-label text-light">Ward No</label>
+            <select id="ward" class="form-select">
+                <option value="">All Wards</option>
+                {% for ward in wards %}
+                    <option value="{{ ward.id }}">{{ ward.ward_number }}. {{ ward.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="area" class="form-label text-light">Area</label>
+            <select id="area" class="form-select">
+                <option value="">All Areas</option>
+                {% for area in areas %}
+                    <option data-ward="{{ area.ward_number.id }}" value="{{ area.id }}">{{ area.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="employee" class="form-label text-light">Employee</label>
+            <select id="employee" class="form-select">
+                <option value="">All Employees</option>
+                {% for emp in employees %}
+                    <option value="{{ emp.id }}">{{ emp.user.get_full_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <div class="col-md-12 text-end mb-3">
+        <button id="filterBtn" class="btn btn-success">Show</button>
+    </div>
+
+    <!-- Table display -->
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover table-dark" id="scheduleTable">
+            <thead class="table-success">
+                <tr>
+                    <th>Employee Name</th>
+                    <th>Scheduled Date</th>
+                    <th>Ward</th>
+                    <th>Area</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in schedule %}
+                    <tr>
+                        <td>{{ task.employee.user.get_full_name }}</td>
+                        <td>{{ task.date }}</td>
+                        <td>Ward {{ task.location.ward_number.ward_number }} - {{ task.location.ward_number.name }}</td>
+                        <td>{{ task.location.name }}</td>
+                        <td>{{ task.description }}</td>
+                        <td>
+                            {% if task.completion_status %}
+                                {{ task.completion_status|capfirst }}
+                            {% else %}
+                                Pending
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-center">No work scheduled for today.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- JavaScript -->
+<script>
+    // Filter areas by ward
+    $('#ward').change(function () {
+        const selectedWard = $(this).val();
+        $('#area option').each(function () {
+            const wardId = $(this).data('ward');
+            if (!selectedWard || wardId == selectedWard) {
+                $(this).show();
+            } else {
+                $(this).hide();
+            }
+        });
+        $('#area').val('');
+    });
+
+    // AJAX: filter work schedule
+    $('#filterBtn').click(function () {
+        const date = $('#date').val();
+        const ward = $('#ward').val();
+        const area = $('#area').val();
+        const employee = $('#employee').val();
+
+        $.ajax({
+            url: "{% url 'get_schedule_ajax' %}",
+            data: {
+                date: date,
+                ward: ward,
+                area: area,
+                employee: employee
+            },
+            success: function (response) {
+                let rows = '';
+                if (response.data.length === 0) {
+                    rows = '<tr><td colspan="6" class="text-center">No work found for the selected filters.</td></tr>';
+                } else {
+                    response.data.forEach(task => {
+                        rows += `
+                            <tr>
+                                <td>${task.employee}</td>
+                                <td>${task.date}</td>
+                                <td>${task.ward}</td>
+                                <td>${task.area}</td>
+                                <td>${task.description}</td>
+                                <td>${task.status}</td>
+                            </tr>`;
+                    });
+                }
+                $('#scheduleTable tbody').html(rows);
+            }
+        });
+    });
+</script>
+</body>
+</html>
+
+
+
+
+
+

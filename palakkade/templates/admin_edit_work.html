@@ -1,0 +1,202 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Work - Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .edit-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .btn-back {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-back:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.6);
+            color: white;
+        }
+        .btn-save {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 14px 35px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .form-control, .form-select {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 12px 18px;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="edit-container">
+        <h1 class="page-title">
+            <i class="fas fa-edit"></i>
+            Edit Work Assignment #{{ work.id }}
+        </h1>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+        
+        <form method="POST">
+            {% csrf_token %}
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Employee</label>
+                    <select name="employee" class="form-select" required>
+                        {% for employee in employees %}
+                            <option value="{{ employee.id }}" {% if work.employee.id == employee.id %}selected{% endif %}>
+                                {{ employee.user.get_full_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Official</label>
+                    <select name="official" class="form-select" required>
+                        {% for official in officials %}
+                            <option value="{{ official.id }}" {% if work.official.id == official.id %}selected{% endif %}>
+                                {{ official.user.get_full_name }} ({{ official.designation }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Work Date</label>
+                    <input type="date" name="date" class="form-control" value="{{ work.date|date:'Y-m-d' }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Cluster</label>
+                    <select name="cluster" class="form-select" required>
+                        {% for cluster in clusters %}
+                            <option value="{{ cluster.id }}" {% if work.cluster.id == cluster.id %}selected{% endif %}>
+                                {{ cluster.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Landmark</label>
+                    <select name="landmark" class="form-select">
+                        <option value="">-- No Landmark (Standby) --</option>
+                        {% for landmark in landmarks %}
+                            <option value="{{ landmark.gid }}" {% if work.landmark and work.landmark.gid == landmark.gid %}selected{% endif %}>
+                                {{ landmark.name }} (GID: {{ landmark.gid }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Task Type</label>
+                    <select name="task_type" class="form-select">
+                        <option value="collection" {% if work.task_type == 'collection' %}selected{% endif %}>Collection</option>
+                        <option value="cleaning" {% if work.task_type == 'cleaning' %}selected{% endif %}>Cleaning</option>
+                        <option value="standby" {% if work.task_type == 'standby' %}selected{% endif %}>Standby</option>
+                        <option value="maintenance" {% if work.task_type == 'maintenance' %}selected{% endif %}>Maintenance</option>
+                        <option value="inspection" {% if work.task_type == 'inspection' %}selected{% endif %}>Inspection</option>
+                        <option value="emergency" {% if work.task_type == 'emergency' %}selected{% endif %}>Emergency</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Priority</label>
+                    <select name="priority" class="form-select">
+                        <option value="low" {% if work.priority == 'low' %}selected{% endif %}>Low</option>
+                        <option value="medium" {% if work.priority == 'medium' %}selected{% endif %}>Medium</option>
+                        <option value="high" {% if work.priority == 'high' %}selected{% endif %}>High</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="ASSIGNED" {% if work.status == 'ASSIGNED' %}selected{% endif %}>Assigned</option>
+                        <option value="pending" {% if work.status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="IN_PROGRESS" {% if work.status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+                        <option value="COMPLETED" {% if work.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Description</label>
+                <textarea name="description" class="form-control" rows="3">{{ work.description }}</textarea>
+            </div>
+            
+            <div class="mb-3">
+                <label>
+                    <input type="checkbox" name="is_finalized" value="true" {% if work.is_finalized %}checked{% endif %}>
+                    Mark as Finalized
+                </label>
+            </div>
+            
+            <div style="display: flex; gap: 15px;">
+                <button type="submit" class="btn-save">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+                <a href="{% url 'admin_management' %}" class="btn-back">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>

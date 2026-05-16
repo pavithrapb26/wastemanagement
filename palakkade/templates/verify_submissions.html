@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Task Verification</title>
+  {% load static %}
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <style>
+    body {
+      background: linear-gradient(to right, #6dd5ed, #2193b0);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 30px;
+    }
+
+    h3 {
+      text-align: center;
+      font-size: 2.2rem;
+      font-weight: bold;
+      color: #ffffff;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 6px #00000050;
+    }
+
+    .task-card {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      margin-bottom: 30px;
+      overflow: hidden;
+    }
+
+    .task-header {
+      background: #f8f9fa;
+      padding: 15px 20px;
+      border-bottom: 1px solid #dee2e6;
+    }
+
+    .task-body {
+      padding: 20px;
+    }
+
+    .image-thumb {
+      height: 140px;
+      width: 100%;
+      object-fit: cover;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .image-thumb:hover {
+      transform: scale(1.03);
+    }
+
+    .info-label {
+      font-weight: 600;
+      color: #495057;
+    }
+
+    .map-box {
+      height: 200px;
+      border-radius: 12px;
+      margin-top: 10px;
+    }
+
+    .action-bar {
+      border-top: 1px solid #dee2e6;
+      padding: 15px;
+      background: #f8f9fa;
+      text-align: right;
+    }
+
+    .btn-sm {
+      border-radius: 30px;
+      font-weight: bold;
+    }
+
+    .no-tasks {
+      color: #fff;
+      font-size: 1.2rem;
+      text-align: center;
+      margin-top: 40px;
+    }
+
+    .btn-gradient {
+      background: linear-gradient(to right, #43cea2, #185a9d);
+      color: white;
+      font-weight: bold;
+      border-radius: 30px;
+      padding: 8px 20px;
+      border: none;
+    }
+
+    .btn-verify {
+        background: linear-gradient(135deg, #28a745, #218838) !important;
+        color: white !important;
+        border: none !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+        padding: 8px 15px !important;
+        transition: all 0.3s ease !important;
+        box-shadow: 0 4px 10px rgba(40, 167, 69, 0.2);
+    }
+    .btn-verify:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(40, 167, 69, 0.3);
+    }
+
+    .btn-reject {
+        background: linear-gradient(135deg, #dc3545, #c82333) !important;
+        color: white !important;
+        border: none !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+        padding: 8px 15px !important;
+        transition: all 0.3s ease !important;
+        box-shadow: 0 4px 10px rgba(220, 53, 69, 0.2);
+    }
+    .btn-reject:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(220, 53, 69, 0.3);
+    }
+
+    .verify-section {
+        border-radius: 15px !important;
+        overflow: hidden;
+        border: 1px solid rgba(0,0,0,0.08) !important;
+    }
+  </style>
+</head>
+
+<body>
+  {% csrf_token %}
+
+  <div class="d-flex justify-content-end mb-3">
+    <a href="{% url 'official_dashboard' %}" class="btn btn-gradient">
+      ⬅️ Back to Dashboard
+    </a>
+  </div>
+
+  <div class="container">
+    <h3>Work Submissions</h3>
+
+    {% for task in submitted_tasks %}
+    <div class="verify-section" id="task-section-{{ task.id }}" style="transition: opacity 0.3s; background: white; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); padding: 15px;">
+      <!-- Header -->
+      <div class="verify-header d-flex justify-content-between align-items-center mb-3">
+        <span class="verify-emp-name fw-bold" style="color: #2193b0;">{{ task.employee.user.get_full_name|default:task.employee.user.username }}</span>
+        <span class="badge bg-info">Routine Work</span>
+      </div>
+
+      <!-- Images -->
+      <div class="verify-img-grid d-flex gap-2 mb-3">
+        <div class="verify-img-wrap flex-fill overflow-hidden rounded" style="height: 150px; cursor: pointer;" onclick="openVerifyLightbox('{{ task.before_image.url }}')">
+             <img src="{{ task.before_image.url }}" style="width:100%; height:100%; object-fit:cover;">
+        </div>
+        <div class="verify-img-wrap flex-fill overflow-hidden rounded" style="height: 150px; cursor: pointer;" onclick="openVerifyLightbox('{{ task.after_image.url }}')">
+             <img src="{{ task.after_image.url }}" style="width:100%; height:100%; object-fit:cover;">
+        </div>
+      </div>
+      
+      <div class="verify-details small">
+         <p class="mb-1"><strong>Place:</strong> {{ task.work_schedule.landmark.name|default:"General Area" }}</p>
+         <p class="mb-2"><strong>Time:</strong> {{ task.submitted_at|date:"d M, H:i" }}</p>
+      </div>
+
+      <div id="map-{{ task.id }}" class="verify-map mb-3" style="height: 120px; border-radius: 8px;" data-lat="{{ task.latitude }}" data-lng="{{ task.longitude }}"></div>
+
+      <div class="actions">
+          <textarea id="remarks-{{ task.id }}" class="form-control form-control-sm mb-2" placeholder="Add remarks..."></textarea>
+          <div class="d-flex gap-2">
+              <button onclick="executeTaskAction(this, '{{ task.id }}', 'verify', '{% url 'verify_task' task.id %}')" class="btn btn-sm btn-verify flex-fill">Verify Work</button>
+              <button onclick="executeTaskAction(this, '{{ task.id }}', 'flag', '{% url 'verify_task' task.id %}')" class="btn btn-sm btn-reject flex-fill">Reject Work</button>
+          </div>
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- SPECIAL WORKS SECTION -->
+    {% if special_submissions %}
+    <h4 class="mt-5 mb-3 fw-bold" style="color: #a855f7;">🚀 SPECIAL WORK SUBMISSIONS</h4>
+    {% for sub in special_submissions %}
+    <div class="verify-section" id="spec-section-{{ sub.id }}" style="transition: opacity 0.3s; background: #fffdf5; border-radius: 12px; margin-bottom: 20px; border-left: 5px solid #a855f7; box-shadow: 0 4px 12px rgba(0,0,0,0.1); padding: 15px;">
+      <div class="verify-header d-flex justify-content-between align-items-center mb-3">
+        <span class="verify-emp-name fw-bold" style="color: #a855f7;">{{ sub.employee.user.get_full_name }}</span>
+        <span class="badge" style="background: #a855f7;">Special Task</span>
+      </div>
+
+      <div class="verify-img-grid d-flex gap-2 mb-3">
+        <div class="verify-img-wrap flex-fill overflow-hidden rounded" style="height: 150px; cursor: pointer;" onclick="openVerifyLightbox('{{ sub.before_image.url }}')">
+             <img src="{{ sub.before_image.url }}" style="width:100%; height:100%; object-fit:cover;">
+        </div>
+        <div class="verify-img-wrap flex-fill overflow-hidden rounded" style="height: 150px; cursor: pointer;" onclick="openVerifyLightbox('{{ sub.after_image.url }}')">
+             <img src="{{ sub.after_image.url }}" style="width:100%; height:100%; object-fit:cover;">
+        </div>
+      </div>
+      
+      <div class="verify-details small">
+         <p class="mb-1"><strong>Task:</strong> {{ sub.special_work.task_type }}</p>
+         <p class="mb-1"><strong>Details:</strong> {{ sub.special_work.description }}</p>
+         <p class="mb-2"><strong>Submitted:</strong> {{ sub.submitted_at|date:"d M, H:i" }}</p>
+      </div>
+
+      <div id="spec-map-{{ sub.id }}" class="verify-map mb-3" style="height: 120px; border-radius: 8px;" data-lat="{{ sub.latitude }}" data-lng="{{ sub.longitude }}"></div>
+
+      <div class="actions">
+          <textarea id="spec-remarks-{{ sub.id }}" class="form-control form-control-sm mb-2" placeholder="Add remarks..."></textarea>
+          <div class="d-flex gap-2">
+              <button onclick="handleSpecialAction(this, '{{ sub.id }}', 'verify')" class="btn btn-sm btn-verify flex-fill">Verify Special</button>
+              <button onclick="handleSpecialAction(this, '{{ sub.id }}', 'reject')" class="btn btn-sm btn-reject flex-fill">Reject Special</button>
+          </div>
+      </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if not submitted_tasks and not special_submissions %}
+    <div style="text-align:center; padding:40px; color:#4b5563;">
+        <div style="font-size:30px; margin-bottom:10px; opacity:0.7;">✅</div>
+        <p style="font-weight:500;">No pending submissions in either Routine or Special work.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- IMAGE MODAL -->
+  <div class="modal fade" id="imgModal" tabindex="-1">
+    <div class="modal-dialog modal-fullscreen">
+      <div class="modal-content bg-dark">
+        <div class="modal-header border-0">
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center">
+          <img id="modalImage" src="" class="img-fluid rounded">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showImage(src) {
+      document.getElementById("modalImage").src = src;
+      new bootstrap.Modal(document.getElementById('imgModal')).show();
+    }
+
+    // Initialize Maps
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('.verify-map').forEach(el => {
+            const lat = parseFloat(el.getAttribute('data-lat'));
+            const lng = parseFloat(el.getAttribute('data-lng'));
+            if(lat && lng) {
+                const map = L.map(el, { zoomControl: false }).setView([lat, lng], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+                L.marker([lat, lng]).addTo(map);
+            }
+        });
+    });
+
+    function openVerifyLightbox(src) {
+        showImage(src);
+    }
+
+    function toggleMsgBox(taskId) {
+        const box = document.getElementById('msg-box-' + taskId);
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function submitInlineMessage(empId, taskId) {
+        const text = document.getElementById('msg-text-' + taskId).value;
+        const fileInput = document.getElementById('msg-file-' + taskId);
+        
+        if(!text && !fileInput.files[0]) {
+            alert("Please enter a message or attach an image.");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('message', text);
+        if(fileInput.files[0]) formData.append('image', fileInput.files[0]);
+        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+        try {
+            const res = await fetch(`/official/send-message-ajax/${empId}/`, {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if(data.status === 'success') {
+                alert("Message sent!");
+                document.getElementById('msg-text-' + taskId).value = '';
+                document.getElementById('msg-box-' + taskId).style.display = 'none';
+            } else {
+                alert("Error sending message: " + data.message);
+            }
+        } catch(e) {
+            console.error(e);
+            alert("Failed to send message.");
+        }
+    }
+
+    async function handleSpecialAction(btnElement, subId, action) {
+        const remarks = document.getElementById('spec-remarks-' + subId).value;
+        if(action === 'reject' && !remarks) {
+            alert("Please provide a reason for rejection in the remarks box.");
+            return;
+        }
+
+        if(!confirm(`Are you sure you want to ${action} this special task?`)) return;
+
+        const formData = new FormData();
+        formData.append('action', action);
+        formData.append('remarks', remarks);
+        formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+        const originalHtml = btnElement.innerHTML;
+        btnElement.disabled = true;
+        btnElement.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        try {
+            const res = await fetch(`/special/verify-special-task-ajax/${subId}/`, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await res.json();
+            if(data.status === 'success') {
+                const row = document.getElementById('spec-section-' + subId);
+                row.style.transform = 'translateX(50px)';
+                row.style.opacity = '0';
+                row.style.transition = 'all 0.4s ease';
+                setTimeout(() => {
+                    row.remove();
+                    checkEmpty();
+                }, 400);
+            } else {
+                alert("Error: " + data.message);
+                btnElement.disabled = false;
+                btnElement.innerHTML = originalHtml;
+            }
+        } catch(e) {
+            alert("Network error occurred.");
+            btnElement.disabled = false;
+            btnElement.innerHTML = originalHtml;
+        }
+    }
+
+    async function executeTaskAction(btnElement, taskId, action, url) {
+        const remarks = document.getElementById('remarks-' + taskId).value;
+        if(action === 'flag' && !remarks) {
+            alert("Please provide remarks/reason for rejection.");
+            return;
+        }
+
+        if(!confirm(`Are you sure you want to ${action === 'verify' ? 'approve' : 'reject'} this routine task?`)) return;
+
+        const formData = new FormData();
+        formData.append('action', action);
+        formData.append('remarks', remarks);
+        formData.append('is_ajax', 'true');
+        formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+        const originalHtml = btnElement.innerHTML;
+        btnElement.disabled = true;
+        btnElement.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            
+            const data = await res.json();
+            
+            if(res.ok && data.status === 'success') {
+                const section = document.getElementById('task-section-' + taskId);
+                section.style.transform = 'translateX(50px)';
+                section.style.opacity = '0';
+                section.style.transition = 'all 0.4s ease';
+                
+                setTimeout(() => {
+                    section.remove();
+                    checkEmpty();
+                }, 400);
+            } else {
+                alert("Error: " + (data.message || "Server error. Please try again."));
+                btnElement.disabled = false;
+                btnElement.innerHTML = originalHtml;
+            }
+        } catch(e) {
+            console.error(e);
+            alert("Network error.");
+            btnElement.disabled = false;
+            btnElement.innerHTML = originalHtml;
+        }
+    }
+
+    function checkEmpty() {
+        if(document.querySelectorAll('.verify-section').length === 0) {
+            // Give it a moment for animation to finish then reload or show msg
+            setTimeout(() => {
+                const container = document.querySelector('.container');
+                container.innerHTML += `
+                    <div style="text-align:center; padding:40px; color:#4b5563;">
+                        <div style="font-size:30px; margin-bottom:10px; opacity:0.7;">✅</div>
+                        <p style="font-weight:500;">All tasks verified! No more pending submissions.</p>
+                    </div>
+                `;
+                // If it's a sub-panel in GIS, we don't necessarily want to reload the whole page
+                // But we could trigger a custom event if needed.
+            }, 100);
+        }
+    }
+  </script>
+
+</body>
+
+</html>

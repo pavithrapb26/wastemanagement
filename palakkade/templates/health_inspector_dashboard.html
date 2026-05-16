@@ -1,0 +1,923 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block content %}
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        --card-bg: rgba(255, 255, 255, 0.95);
+        --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        --accent-color: #3b82f6;
+    }
+
+    body {
+        background: var(--primary-gradient) !important;
+        min-height: 100vh;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    .dashboard-header {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 2rem;
+        border-radius: 0 0 20px 20px;
+        margin-bottom: 2rem;
+        color: white;
+    }
+
+    .glass-card {
+        background: var(--card-bg);
+        border-radius: 16px;
+        box-shadow: var(--card-shadow);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        overflow: hidden;
+        height: 100%;
+    }
+
+    .glass-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .card-header-custom {
+        padding: 1.5rem;
+        border-bottom: 1px solid rgba(0,0,0,0.05);
+        background: linear-gradient(to right, #ffffff, #f8fafc);
+    }
+
+    .btn-gradient-primary {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        color: white;
+        border: none;
+        box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+        transition: all 0.3s ease;
+    }
+
+    .btn-gradient-primary:hover {
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(37, 99, 235, 0.4);
+        color: white;
+    }
+    
+    .btn-gradient-warning {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        color: white;
+        border: none;
+        box-shadow: 0 4px 15px rgba(217, 119, 6, 0.3);
+    }
+    
+    .btn-gradient-warning:hover {
+        background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+        transform: translateY(-2px); 
+        color: white;
+    }
+    
+    .btn-gradient-success {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        border: none;
+        box-shadow: 0 4px 15px rgba(5, 150, 105, 0.3);
+        transition: all 0.3s ease;
+    }
+    
+    .btn-gradient-success:hover {
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(5, 150, 105, 0.4);
+        color: white;
+    }
+
+    .officer-card-inner {
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        background: linear-gradient(145deg, #ffffff, #f1f5f9);
+        border-radius: 12px;
+        border: 1px solid rgba(0,0,0,0.05);
+        transition: all 0.3s;
+    }
+
+    .officer-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #3b82f6, #06b6d4);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+    }
+
+    .table-custom th {
+        background-color: #f1f5f9;
+        color: #475569;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+        border-bottom: 2px solid #e2e8f0;
+    }
+    
+    .table-custom tr:hover td {
+        background-color: #f8fafc;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+        background: rgba(255,255,255,0.1);
+    }
+    ::-webkit-scrollbar-thumb {
+        background: rgba(255,255,255,0.3);
+        border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: rgba(255,255,255,0.5);
+    }
+</style>
+
+<!-- Leaflet GIS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+
+<div class="container-fluid p-0">
+    <!-- Header Section -->
+    <div class="dashboard-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h2 class="mb-1 fw-bold" style="text-shadow: 0 2px 4px rgba(0,0,0,0.3);"><i class="fas fa-user-md me-2"></i>Health Inspector Dashboard</h2>
+            <p class="mb-0 text-white-50">Operations Control Center</p>
+        </div>
+        <div>
+            <a href="{% url 'view_grievances' %}" class="btn btn-gradient-primary fw-bold px-4 py-2 me-2 rounded-pill shadow-sm">
+                <i class="fas fa-exclamation-triangle me-2"></i>Grievance Management
+            </a>
+            <button class="btn btn-light fw-bold px-4 py-2 me-2 rounded-pill shadow-sm" style="color: #1e3a8a;" data-bs-toggle="modal" data-bs-target="#distributeWorkModal">
+                <i class="fas fa-plus-circle me-2"></i>Distribute Work
+            </button>
+            <button class="btn btn-gradient-warning fw-bold px-4 py-2 me-2 rounded-pill text-white" data-bs-toggle="modal" data-bs-target="#specialWorkModal">
+                <i class="fas fa-star me-2"></i>Special Work
+            </button>
+            <a href="{% url 'employee_master_history' %}" class="btn btn-gradient-success fw-bold px-4 py-2 me-2 rounded-pill">
+                <i class="fas fa-chart-line me-2"></i>Employee History / Performance
+            </a>
+            <a href="{% url 'generate_assignments' %}" class="btn btn-gradient-warning fw-bold px-4 py-2 rounded-pill">
+                <i class="fas fa-magic me-2"></i>Auto Assign
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 p-4">
+        <!-- Officers Quick Access -->
+        <div class="col-12">
+            <h5 class="text-white mb-3 fw-bold ps-2 border-start border-4 border-info">Field Officers Overview</h5>
+            <div class="row g-3">
+                {% for officer in officers|dictsort:"user.username" %}
+                <div class="col-md-4">
+                    <a href="{% url 'gis_map_officer' officer.user.id %}" class="text-decoration-none">
+                        <div class="glass-card officer-card h-100">
+                            <div class="officer-card-inner h-100">
+                                <div class="officer-avatar me-3">
+                                    {{ officer.user.username|make_list|first|upper }}
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h5 class="mb-1 text-dark fw-bold">
+                                        {{ officer.user.get_full_name|default:officer.user.username|title }}
+                                    </h5>
+                                    <div class="d-flex align-items-center mt-2">
+                                        <span class="badge bg-primary rounded-pill me-2">Officer</span>
+                                        <span class="text-muted small"><i class="fas fa-users me-1"></i>Team: <strong>{{ officer_stats|get_item:officer.user.id }}</strong></span>
+                                    </div>
+                                </div>
+                                <div class="ms-2 text-primary opacity-50">
+                                    <i class="fas fa-chevron-circle-right fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- GIS Overview Map Section -->
+        <div class="col-12 mt-2">
+            <div class="glass-card mb-4">
+                <div class="card-header-custom d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-dark fw-bold"><i class="fas fa-map-marked-alt me-2 text-primary"></i>GIS Global Operations View</h5>
+                    <a href="{% url 'gis_map' %}" class="btn btn-outline-primary btn-sm rounded-pill px-4">
+                        <i class="fas fa-expand me-2"></i>Full GIS Portal
+                    </a>
+                </div>
+                <div class="card-body p-0 shadow-inner" style="border-radius: 0 0 15px 15px; overflow: hidden;">
+                    <div id="inspectorMap" style="height: 400px; width: 100%; border-radius: 0 0 15px 15px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW: Recent Completions Notification -->
+        {% if recent_completions %}
+        <div class="col-12">
+            <div class="glass-card">
+                <div class="card-header-custom d-flex justify-content-between align-items-center bg-primary bg-opacity-10">
+                    <h5 class="mb-0 text-primary fw-bold"><i class="fas fa-bell me-2"></i>Live Notifications: Work Submissions & Status</h5>
+                </div>
+                <div class="card-body">
+                    {% for submission in recent_completions %}
+                        {% if submission.status == 'SUBMITTED' %}
+                        <div class="alert alert-warning border d-flex justify-content-between align-items-center mb-2 shadow-sm">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-hourglass-half text-warning me-3 fa-lg"></i>
+                                <div>
+                                    <strong>{{ submission.employee.user.first_name }} {{ submission.employee.user.last_name }}</strong> 
+                                    <span class="text-muted small">({{ submission.employee.user.username }})</span>
+                                    <div class="small text-muted">Submitted for verification at {{ submission.submitted_at|date:"H:i" }}</div>
+                                </div>
+                            </div>
+                            <span class="badge bg-warning text-dark rounded-pill px-3 py-2">Pending Verify</span>
+                        </div>
+                        {% elif submission.status == 'VERIFIED' %}
+                        <div class="alert alert-success border d-flex justify-content-between align-items-center mb-2 shadow-sm">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-check-circle text-success me-3 fa-lg"></i>
+                                <div>
+                                    <strong>{{ submission.employee.user.first_name }} {{ submission.employee.user.last_name }}</strong> 
+                                    <span class="text-muted small">({{ submission.employee.user.username }})</span>
+                                    <div class="small text-muted">Work VERIFIED at {{ submission.submitted_at|date:"H:i" }}</div>
+                                </div>
+                            </div>
+                            <span class="badge bg-success rounded-pill px-3 py-2">Ready for Assignment</span>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Leave Requests Section -->
+        <div class="col-lg-6">
+            <div class="glass-card">
+                <div class="card-header-custom d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-dark fw-bold"><i class="fas fa-envelope-open me-2 text-danger"></i>Leave Requests</h5>
+                    {% if leave_requests %}
+                    <span class="badge bg-danger rounded-pill pulse-animation">{{ leave_requests.count }} Pending</span>
+                    {% endif %}
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for req in leave_requests %}
+                        <div class="list-group-item p-3 border-bottom">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1 fw-bold text-primary">{{ req.employee.user.get_full_name }}</h6>
+                                    <div class="badge bg-light text-dark border mb-2">
+                                        <i class="far fa-calendar-alt me-1"></i> {{ req.start_date }} ({{ req.leave_type }})
+                                    </div>
+                                    <p class="mb-1 small text-muted fst-italic">"{{ req.reason }}"</p>
+                                    
+                                    {% if req.work_count > 0 %}
+                                        <div class="alert alert-warning p-2 mb-0" style="font-size: 0.75rem;">
+                                            <i class="fas fa-tasks me-1"></i> <strong>{{ req.work_count }} Assigned Works:</strong><br>
+                                            {{ req.work_locations|join:", " }}
+                                        </div>
+                                    {% else %}
+                                        <div class="text-success small"><i class="fas fa-check"></i> No works assigned.</div>
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-sm btn-success rounded-circle shadow-sm" style="width:32px;height:32px;" onclick="handleLeave({{ req.id }}, 'approve')" title="Approve">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger rounded-circle shadow-sm" style="width:32px;height:32px;" onclick="handleLeave({{ req.id }}, 'reject')" title="Reject">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="p-5 text-center text-muted">
+                            <i class="far fa-check-circle fa-3x mb-3 opacity-25"></i>
+                            <p>No pending leave requests</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Daily Work Reports -->
+        <div class="col-lg-6">
+            <div class="glass-card">
+                <div class="card-header-custom">
+                    <h5 class="mb-0 text-dark fw-bold"><i class="fas fa-chart-pie me-2 text-success"></i>Daily Work Reports</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="accordion accordion-flush" id="officerReports">
+                        {% for officer in officers|dictsort:"user.username" %}
+                        <div class="accordion-item bg-transparent">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-bold text-dark bg-transparent" type="button" data-bs-toggle="collapse"
+                                    data-bs-target="#report-{{ officer.id }}">
+                                    <div class="d-flex align-items-center w-100 me-3">
+                                        <div class="me-2 text-success"><i class="fas fa-user-check"></i></div>
+                                        <span>{{ officer.user.get_full_name|default:officer.user.username }}</span>
+                                        <span class="ms-auto badge bg-secondary rounded-pill me-2">{{ today }}</span>
+                                    </div>
+                                </button>
+                            </h2>
+                            <div id="report-{{ officer.id }}" class="accordion-collapse collapse"
+                                data-bs-parent="#officerReports">
+                                <div class="accordion-body bg-light">
+                                    <ul class="list-group list-group-flush small border-0 w-100">
+                                        {% with stats=reports|get_item:officer.user.id %}
+                                        <!-- Employee Stats -->
+                                        <li class="list-group-item bg-transparent py-2">
+                                            <div class="row g-2">
+                                                <div class="col-6">
+                                                    <div class="p-2 border rounded bg-white text-center shadow-sm">
+                                                        <div class="text-muted small text-uppercase fw-bold" style="font-size: 0.65rem;">Total Employees</div>
+                                                        <div class="h5 mb-0 text-primary fw-bold">{{ stats.total_employees }}</div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-6">
+                                                    <div class="p-2 border rounded bg-white text-center shadow-sm">
+                                                        <div class="text-muted small text-uppercase fw-bold" style="font-size: 0.65rem;">On Leave</div>
+                                                        <div class="h5 mb-0 text-danger fw-bold">{{ stats.leave_count }}</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </li>
+
+                                        <!-- Work Progress -->
+                                        <li class="list-group-item bg-transparent">
+                                            <h6 class="small fw-bold text-dark mb-2 border-bottom pb-1">Work Progress (Total: {{ stats.total_works }})</h6>
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span><i class="fas fa-play-circle text-info me-1"></i> In Progress:</span>
+                                                <span class="badge bg-info text-dark">{{ stats.doing_works }}</span>
+                                            </div>
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span><i class="fas fa-pause-circle text-secondary me-1"></i> Not Started:</span>
+                                                <span class="badge bg-secondary">{{ stats.not_started }}</span>
+                                            </div>
+                                            <div class="d-flex justify-content-between">
+                                                <span><i class="fas fa-check-circle text-success me-1"></i> Completed:</span>
+                                                <span class="badge bg-success">{{ stats.completed }}</span>
+                                            </div>
+                                        </li>
+
+                                        <!-- Verification Stats -->
+                                        <li class="list-group-item bg-transparent">
+                                            <h6 class="small fw-bold text-dark mb-2 border-bottom pb-1">Verification Status</h6>
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span><i class="fas fa-clock text-warning me-1"></i> Pending Verify:</span>
+                                                <span class="badge bg-warning text-dark">{{ stats.pending_verification }}</span>
+                                            </div>
+                                            {% if stats.special_pending > 0 %}
+                                            <div class="d-flex justify-content-between mb-1 ps-3">
+                                                <span class="small text-muted"><i class="fas fa-star text-purple me-1" style="color: #a855f7;"></i> Special:</span>
+                                                <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">{{ stats.special_pending }}</span>
+                                            </div>
+                                            {% endif %}
+                                            <div class="d-flex justify-content-between mb-1">
+                                                <span><i class="fas fa-check-double text-success me-1"></i> Verified:</span>
+                                                <span class="badge bg-success">{{ stats.verified }}</span>
+                                            </div>
+                                            <div class="d-flex justify-content-between">
+                                                <span><i class="fas fa-times-circle text-danger me-1"></i> Rejected:</span>
+                                                <span class="badge bg-danger">{{ stats.rejected }}</span>
+                                            </div>
+                                        </li>
+
+                                        <li class="list-group-item bg-transparent mt-1">
+                                            <div class="mb-1 text-muted small fw-bold">Active Zones:</div>
+                                            <div class="text-truncate text-dark fw-500" style="font-size: 0.8rem;">
+                                                {% if stats.locations %}
+                                                    {{ stats.locations|join:", " }}
+                                                {% else %}
+                                                    <em class="text-muted">None active today</em>
+                                                {% endif %}
+                                            </div>
+                                        </li>
+                                        {% endwith %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Today's Schedule Works -->
+        <div class="col-12">
+            <div class="glass-card">
+                <div class="card-header-custom d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-dark fw-bold"><i class="fas fa-tasks me-2 text-info"></i>Today's Field Schedule</h5>
+                    <button class="btn btn-gradient-primary btn-sm rounded-pill px-3" onclick="fetchTodayWorks()">
+                        <i class="fas fa-sync-alt me-2"></i>Load Data
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="works-container" style="display: none;">
+                        <div class="table-responsive">
+                            <table class="table table-custom table-hover align-middle" id="works-table">
+                                <thead>
+                                    <tr>
+                                        <th><i class="fas fa-user me-2"></i>Employee / Officer</th>
+                                        <th><i class="fas fa-map me-2"></i>Ward / Cluster</th>
+                                        <th><i class="fas fa-map-marker-alt me-2"></i>Landmark</th>
+                                        <th>Priority</th>
+                                        <th>Status</th>
+                                        <th>Delay</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Dynamic Content -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div id="no-works-msg" class="text-center text-muted p-5" style="display: none;">
+                        <img src="https://cdn-icons-png.flaticon.com/512/7486/7486744.png" width="60" class="mb-3 opacity-50">
+                        <p>No works scheduled yet. Click "Load Data" to refresh.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Master Attendance History -->
+        <div class="col-12 mb-5">
+            <div class="glass-card">
+                <div class="card-header-custom">
+                    <h5 class="mb-0 text-dark fw-bold"><i class="fas fa-history me-2 text-warning"></i>Master Attendance Log</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-custom table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Employee</th>
+                                    <th>Attendance</th>
+                                    <th>Work Status</th>
+                                    <th>Location</th>
+                                    <th>Assigned Officer</th>
+                                    <th>Check In / Out</th>
+                                    <th>Hours</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for att in attendance_history %}
+                                <tr>
+                                    <td class="fw-bold text-muted">{{ att.date|date:"M d, Y" }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if att.employee.image %}
+                                            <img src="{{ att.employee.image.url }}" class="rounded-circle me-2 shadow-sm" width="36" height="36" style="object-fit:cover;">
+                                            {% else %}
+                                            <div class="bg-primary text-white rounded-circle me-2 d-flex align-items-center justify-content-center shadow-sm" style="width:36px;height:36px;font-size:12px;">
+                                                {{ att.employee.user.username|make_list|first|upper }}
+                                            </div>
+                                            {% endif %}
+                                            <div class="d-flex flex-column">
+                                                <span class="fw-bold text-dark">{{ att.employee.user.get_full_name|default:att.employee.user.username }}</span>
+                                                <small class="text-muted" style="font-size:11px;">ID: {{ att.employee.user.id }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if att.check_in %}
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success px-2 py-1 rounded-pill">Present</span>
+                                        {% else %}
+                                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger px-2 py-1 rounded-pill">Absent</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% with status=att.work_schedule.status|default:"-" %}
+                                            {% if status == 'COMPLETED' %}
+                                                <span class="badge bg-success rounded-pill">Completed</span>
+                                            {% elif status == 'IN_PROGRESS' %}
+                                                <span class="badge bg-warning text-dark rounded-pill">In Progress</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary rounded-pill">{{ status }}</span>
+                                            {% endif %}
+                                        {% endwith %}
+                                    </td>
+                                    <td><span class="text-truncate d-inline-block" style="max-width:150px;">{{ att.work_schedule.landmark.name|default:"-" }}</span></td>
+                                    <td>
+                                        <span class="badge bg-info text-dark bg-opacity-25 border border-info">
+                                            {{ att.employee.official.get_full_name|default:att.employee.official.username|default:"Unassigned" }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="small">
+                                            <div class="text-success"><i class="fas fa-arrow-down me-1"></i>{{ att.check_in|time:"H:i"|default:"--:--" }}</div>
+                                            <div class="text-danger"><i class="fas fa-arrow-up me-1"></i>{{ att.check_out|time:"H:i"|default:"--:--" }}</div>
+                                        </div>
+                                    </td>
+                                    <td class="fw-bold">{{ att.total_hours|default:"-" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script>
+    // Initialize Global Map
+    document.addEventListener("DOMContentLoaded", function() {
+        const map = L.map('inspectorMap').setView([10.7867, 76.6548], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        const markerGroup = L.markerClusterGroup().addTo(map);
+
+        // Fetch and show employees
+        fetch("{% url 'attendance_map_data' %}")
+            .then(res => res.json())
+            .then(data => {
+                const bounds = [];
+                data.forEach(emp => {
+                    if (emp.latitude && emp.longitude) {
+                        const statusColor = emp.status === 'PRESENT' ? '#10b981' : (emp.status === 'LEAVE' ? '#3b82f6' : '#ef4444');
+                        const marker = L.marker([emp.latitude, emp.longitude], {
+                            icon: L.divIcon({
+                                className: 'custom-pin',
+                                html: `<div style="background:${statusColor}; width:12px; height:12px; border-radius:50%; border:2px solid white; box-shadow:0 0 5px rgba(0,0,0,0.5);"></div>`,
+                                iconSize: [12, 12]
+                            })
+                        }).bindPopup(`
+                            <div style="font-family:sans-serif;">
+                                <div style="font-weight:bold;">${emp.name}</div>
+                                <div style="font-size:11px; color:#666;">Status: ${emp.status}</div>
+                                <div style="font-size:11px; color:#666;">Ward: ${emp.cluster || 'N/A'}</div>
+                                <div style="margin-top:5px;"><a href="/official/gis-map/" class="btn btn-primary btn-sm text-white" style="font-size:10px; padding:2px 8px;">View Detailed Map</a></div>
+                            </div>
+                        `);
+                        markerGroup.addLayer(marker);
+                        bounds.push([emp.latitude, emp.longitude]);
+                    }
+                });
+                if (bounds.length > 0) map.fitBounds(bounds, { padding: [50, 50] });
+            })
+            .catch(err => console.error("Map data error:", err));
+
+        // Attempt to find current location
+        map.locate({setView: false, maxZoom: 16});
+        map.on('locationfound', function(e) {
+            L.circle(e.latlng, e.accuracy).addTo(map);
+            L.marker(e.latlng).addTo(map).bindPopup("You are here").openPopup();
+        });
+    });
+
+    function fetchTodayWorks() {
+        const tableBody = document.querySelector('#works-table tbody');
+        const container = document.getElementById('works-container');
+        const noMsg = document.getElementById('no-works-msg');
+
+        tableBody.innerHTML = '<tr><td colspan="5" class="text-center p-4"><div class="spinner-border text-primary" role="status"></div><div class="mt-2 text-muted">Loading schedule...</div></td></tr>';
+        container.style.display = 'block';
+        noMsg.style.display = 'none';
+
+        fetch("{% url 'get_schedule_ajax' %}?date={{ today|date:'Y-m-d' }}")
+            .then(response => response.json())
+            .then(data => {
+                tableBody.innerHTML = '';
+
+                if (data.data.length === 0) {
+                    container.style.display = 'none';
+                    noMsg.style.display = 'block';
+                    // Add fade in
+                    noMsg.style.opacity = '0';
+                    setTimeout(() => noMsg.style.opacity = '1', 10);
+                    noMsg.style.transition = 'opacity 0.5s';
+                    return;
+                }
+
+                data.data.forEach((task, index) => {
+                    // Stagger animation
+                    const delay = index * 50;
+                    const row = `
+                    <tr style="animation: fadeInUp 0.3s ease forwards ${delay}ms; opacity: 0; transform: translateY(10px);">
+                        <td>
+                            <div class="fw-bold text-dark">${task.employee}</div>
+                            <div class="small text-muted"><i class="fas fa-user-shield me-1"></i>${task.officer}</div>
+                        </td>
+                        <td>
+                            <div class="fw-bold small">${task.ward}</div>
+                            <div class="text-muted sx-1">${task.cluster}</div>
+                        </td>
+                        <td><i class="fas fa-map-pin text-danger me-1"></i>${task.landmark}</td>
+                        <td>
+                            <span class="badge bg-${task.priority === 'High' ? 'danger' : (task.priority === 'Medium' ? 'warning' : 'success')} rounded-pill text-uppercase" style="font-size:0.7rem;">
+                                ${task.priority}
+                            </span>
+                        </td>
+                        <td>
+                             <span class="badge bg-${
+                                ['Completed', 'Verified'].includes(task.status) ? 'success' : 
+                                (task.status === 'In Progress' ? 'info' : 
+                                (task.status === 'Assigned' ? 'primary' : 'secondary'))
+                            } rounded-pill">
+                                ${task.status}
+                            </span>
+                        </td>
+                        <td>
+                             ${task.is_delayed 
+                                ? `<div class="text-danger fw-bold small bg-danger bg-opacity-10 border border-danger rounded px-2 py-1"><i class="fas fa-exclamation-triangle me-1"></i>${task.delay}</div>` 
+                                : `<div class="text-success small"><i class="fas fa-check-circle me-1"></i>On Time</div>`
+                            }
+                        </td>
+                        <td class="text-muted small fw-bold">${task.date}</td>
+                    </tr>
+                `;
+                    tableBody.innerHTML += row;
+                });
+            })
+            .catch(err => {
+                console.error(err);
+                tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger p-3"><i class="fas fa-exclamation-triangle me-2"></i>Error loading data.</td></tr>';
+            });
+    }
+
+    function handleLeave(reqId, action) {
+        if (!confirm('Are you sure you want to ' + action + ' this request?')) return;
+
+        fetch("{% url 'handle_leave_request' %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `req_id=${reqId}&action=${action}`
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            });
+    }
+</script>
+
+<style>
+    @keyframes fadeInUp {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .pulse-animation {
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+</style>
+<!-- Distribute Work Modal -->
+<div class="modal fade" id="distributeWorkModal" tabindex="-1" aria-labelledby="distributeWorkModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+            <div class="modal-header bg-primary text-white py-3">
+                <h5 class="modal-title fw-bold" id="distributeWorkModalLabel">
+                    <i class="fas fa-tasks me-2"></i>Manual Work Assignment
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'health_inspector_assign_work' %}" method="POST">
+                {% csrf_token %}
+                <div class="modal-body p-4 bg-light">
+                    <div class="row g-3">
+                        <!-- Employee Selection -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">SELECT EMPLOYEE *</label>
+                            <select name="employee_id" class="form-select border-0 shadow-sm rounded-3 py-2" required>
+                                <option value="">-- Choose Employee --</option>
+                                {% for emp in all_employees %}
+                                    <option value="{{ emp.id }}">{{ emp.user.get_full_name|default:emp.user.username }} (ID: {{ emp.id }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Monitoring Officer -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">MONITORING OFFICER *</label>
+                            <select name="official_id" class="form-select border-0 shadow-sm rounded-3 py-2" required>
+                                <option value="">-- Choose Officer --</option>
+                                {% for off in all_officers %}
+                                    <option value="{{ off.id }}">{{ off.user.get_full_name|default:off.user.username }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Date -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-muted">DATE *</label>
+                            <input type="date" name="date" class="form-control border-0 shadow-sm rounded-3 py-2" value="{{ today|date:'Y-m-d' }}" required>
+                        </div>
+
+                        <!-- Cluster -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-muted">CLUSTER</label>
+                            <select name="cluster_id" class="form-select border-0 shadow-sm rounded-3 py-2">
+                                <option value="">-- Select Cluster --</option>
+                                {% for cluster in clusters %}
+                                    <option value="{{ cluster.id }}">{{ cluster.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Landmark -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-muted">LOCATION / LANDMARK</label>
+                            <select name="landmark_id" class="form-select border-0 shadow-sm rounded-3 py-2">
+                                <option value="">-- Select Landmark --</option>
+                                {% for lm in landmarks %}
+                                    <option value="{{ lm.gid }}">{{ lm.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Work Type -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-muted">WORK TYPE</label>
+                            <select name="work_type" class="form-select border-0 shadow-sm rounded-3 py-2">
+                                <option value="routine">Routine Work</option>
+                                <option value="special">Special Work</option>
+                            </select>
+                        </div>
+
+                        <!-- Task Type -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-muted">TASK TYPE</label>
+                            <select name="task_type" class="form-select border-0 shadow-sm rounded-3 py-2">
+                                {% for slug, label in task_types %}
+                                    <option value="{{ slug }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Priority -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-muted">PRIORITY</label>
+                            <select name="priority" class="form-select border-0 shadow-sm rounded-3 py-2">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+
+                        <!-- Status -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-muted">INITIAL STATUS</label>
+                            <select name="status" class="form-select border-0 shadow-sm rounded-3 py-2">
+                                <option value="ASSIGNED">Assigned (Not Started)</option>
+                                <option value="IN_PROGRESS">In Progress</option>
+                            </select>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-muted">WORK DESCRIPTION / REMARKS</label>
+                            <textarea name="description" class="form-control border-0 shadow-sm rounded-3 py-2" rows="3" placeholder="Provide extra instructions here..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-white border-0 py-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-5 fw-bold shadow">
+                        <i class="fas fa-plus-circle me-2"></i>ADD WORK
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+</div>
+
+
+<!-- Special Work Modal -->
+<div class="modal fade" id="specialWorkModal" tabindex="-1" aria-labelledby="specialWorkModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+            <div class="modal-header bg-gradient-warning text-white py-3">
+                <h5 class="modal-title fw-bold" id="specialWorkModalLabel">
+                    <i class="fas fa-star me-2"></i>New Special Work Assignment
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'health_inspector_assign_special_work' %}" method="POST">
+                {% csrf_token %}
+                <div class="modal-body p-4 bg-light">
+                    <div class="row g-3">
+                        <!-- Employee Selection (Multiple) -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-muted">SELECT EMPLOYEES (HOLD CTRL TO SELECT MULTIPLE) *</label>
+                            <select name="employee_ids" class="form-select border-0 shadow-sm rounded-3 py-2" multiple style="height: 120px;" required>
+                                {% for emp in all_employees %}
+                                    <option value="{{ emp.id }}">{{ emp.user.get_full_name|default:emp.user.username }} (ID: {{ emp.id }})</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-info"><i class="fas fa-info-circle me-1"></i>You can assign this same work to multiple people at once.</small>
+                        </div>
+                        
+                        <!-- Monitoring Officer -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">MONITORING OFFICER *</label>
+                            <select name="official_id" class="form-select border-0 shadow-sm rounded-3 py-2" required>
+                                <option value="">-- Choose Officer --</option>
+                                {% for off in all_officers %}
+                                    <option value="{{ off.id }}">{{ off.user.get_full_name|default:off.user.username }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Date -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">DATE *</label>
+                            <input type="date" name="date" class="form-control border-0 shadow-sm rounded-3 py-2" value="{{ today|date:'Y-m-d' }}" required>
+                        </div>
+
+                        <!-- Ward -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">WARD</label>
+                            <select name="ward_id" class="form-select border-0 shadow-sm rounded-3 py-2">
+                                <option value="">-- Select Ward --</option>
+                                {% for w in wards %}
+                                    <option value="{{ w.gid }}">Ward {{ w.wardno }} - {{ w.wardname }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Area (Typing Field) -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">AREA (TYPE HERE) *</label>
+                            <input type="text" name="area_text" class="form-control border-0 shadow-sm rounded-3 py-2" placeholder="e.g. Near Main Gate, Festival Stage" required>
+                        </div>
+
+                        <!-- Special Work Type -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">SPECIAL WORK TYPE *</label>
+                            <select name="service_id" class="form-select border-0 shadow-sm rounded-3 py-2" required>
+                                <option value="">-- Choose Type --</option>
+                                {% for s in services %}
+                                    <option value="{{ s.id }}">{{ s.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Priority -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold small text-muted">PRIORITY</label>
+                            <select name="priority" class="form-select border-0 shadow-sm rounded-3 py-2">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold small text-muted">ADDITIONAL REMARKS</label>
+                            <textarea name="description" class="form-control border-0 shadow-sm rounded-3 py-2" rows="3" placeholder="Provide extra instructions here..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-white border-0 py-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning text-white rounded-pill px-5 fw-bold shadow">
+                        <i class="fas fa-rocket me-2"></i>ASSIGN SPECIAL WORK
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

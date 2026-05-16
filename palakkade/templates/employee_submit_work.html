@@ -1,0 +1,58 @@
+{% load static %}
+{% block content %}
+<div class="container mt-4">
+    <h4>Submit Work</h4>
+    <div class="card p-3">
+        <p><strong>Cluster:</strong> {{ work.cluster.name }}</p>
+        <p><strong>Location:</strong> {{ work.landmark.name }}</p>
+        <form method="POST" enctype="multipart/form-data" action="{% url 'submit_work' work.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="latitude" id="submit_lat">
+            <input type="hidden" name="longitude" id="submit_lng">
+
+            <div class="mb-3">
+                <label>Upload Image 1 *</label>
+                <input type="file" name="before_image" class="form-control" required>
+            </div>
+
+            <div class="mb-3">
+                <label>Upload Image 2 *</label>
+                <input type="file" name="after_image" class="form-control" required>
+            </div>
+
+            <div class="mb-3">
+                <label>Upload Image 3 (Optional)</label>
+                <input type="file" name="image_3" class="form-control">
+            </div>
+
+            
+            <div class="mb-3">
+    <label class="form-label">Work Description</label>
+    <textarea
+        name="description"
+        class="form-control"
+        rows="3"
+        placeholder="Describe the work completed and the location covered..."
+        required
+    ></textarea>
+</div>
+
+            <button class="btn btn-success w-100">
+                Submit Work
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+navigator.geolocation.getCurrentPosition(
+    function(pos) {
+        document.getElementById("submit_lat").value = pos.coords.latitude;
+        document.getElementById("submit_lng").value = pos.coords.longitude;
+    },
+    function() {
+        alert("Location permission is required to submit work.");
+    }
+);
+</script>
+{% endblock %}

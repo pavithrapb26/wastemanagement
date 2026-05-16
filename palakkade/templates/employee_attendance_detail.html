@@ -1,0 +1,313 @@
+{% comment %} <!DOCTYPE html>
+<html>
+<head>
+    <title>Employee Attendance Detail</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        #map {
+            height: 300px;
+            width: 100%;
+        }
+        .profile-img {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+<div class="container mt-4">
+    <h2>Details for {{ employee.user.get_full_name }}</h2>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            {% if employee.image %}
+                <img src="{{ employee.image.url }}" class="profile-img" alt="Profile">
+            {% endif %}
+        </div>
+        <div class="col-md-8">
+            <p><strong>Phone:</strong> {{ employee.phone }}</p>
+            <p><strong>Address:</strong> {{ employee.address }}</p>
+            <p><strong>Department:</strong> {{ employee.department }}</p>
+            {% if schedule %}
+                <p><strong>Work Location:</strong> {{ schedule.location.name }}</p>
+                <p><strong>Ward:</strong> Ward {{ schedule.location.ward_number.ward_number }} - {{ schedule.location.ward_number.name }}</p>
+                <p><strong>Status:</strong> {{ schedule.status }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if attendance %}
+        <div class="card">
+            <div class="card-header bg-primary text-white">Attendance Details</div>
+            <div class="card-body">
+                <p><strong>Timestamp:</strong> {{ attendance.timestamp }}</p>
+                <p><strong>Location:</strong> Lat: {{ attendance.latitude }}, Long: {{ attendance.longitude }}</p>
+                <img src="{{ attendance.photo.url }}" class="img-fluid mb-3" style="max-width:300px;" alt="Attendance Photo">
+
+                {% comment %} <h5>📍 Check-in Location Map:</h5> {% endcomment %}
+                {% comment %} <div id="map"></div>
+            </div>
+        </div>
+    {% else %}
+        <p class="text-danger">No attendance found for today.</p>
+    {% endif %}
+</div> {% endcomment %}
+{% comment %} 
+<script> {% endcomment %}
+    
+    {% comment %} const lat = parseFloat("{{ attendance.latitude|default:0 }}");
+    const lon = parseFloat("{{ attendance.longitude|default:0 }}");
+
+    if (!isNaN(lat) && !isNaN(lon)) {
+        // Initialize Leaflet map
+        var map = L.map('map').setView([lat, lon], 16);
+
+        // Add tile layer
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Add marker
+        {% comment %} L.marker([lat,lon])
+            .addTo(map)
+            .bindPopup('Check-in Location')
+            .openPopup();
+    } else {
+        console.error("Invalid coordinates received.");
+    }
+</script>
+{% endif %}
+</body>
+</html> {% endcomment %} 
+
+
+
+
+
+
+
+
+
+
+
+
+
+{% comment %} <!DOCTYPE html>
+<html>
+<head>
+    <title>Employee Attendance Detail</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        #map {
+            height: 300px;
+            width: 100%;
+        }
+        .profile-img {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+<div class="container mt-4">
+    <h2>Details for {{ employee.user.get_full_name }}</h2> {% endcomment %}
+
+    {% comment %} <div class="row mb-4">
+        <div class="col-md-4">
+            {% if employee.image %}
+                <img src="{{ employee.image.url }}" class="profile-img" alt="Profile">
+            {% endif %}
+        </div>
+        <div class="col-md-8">
+            <p><strong>Phone:</strong> {{ employee.phone }}</p>
+            {% if schedule %}
+                <p><strong>Work Location:</strong> {{ schedule.location.name }}</p>
+                <p><strong>Ward:</strong> Ward {{ schedule.location.ward_number.ward_number }} - {{ schedule.location.ward_number.name }}</p>
+                <p><strong>Status:</strong> {{ schedule.status }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <hr> {% endcomment %}
+    {% comment %} <h4 class="mt-5 mb-3 text-primary">📅 Attendance History</h4>
+    {% if attendance_history %}
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead class="table-secondary">
+                <tr>
+                    <th>Date</th>
+                    <th>Ward</th>
+                    <th>Place</th>
+                    <th>Logged IN</th>
+                    <th>Logged OUT</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% regroup attendance_history by timestamp.date as day_records %}
+                {% for day in day_records %}
+                    <tr> {% endcomment %}
+                        {% comment %} <td>{{ day.grouper }}</td>
+                        <td>
+                            {% with day.list.0.ward_number as ward %}
+                                Ward {{ ward.ward_number }} - {{ ward.name }}
+                            {% endwith %}
+                        </td>
+                        <td>{{ day.list.0.location.name }}</td>
+                        <td>
+                            {% for entry in day.list %}
+                                {% if entry.type == "IN" %}
+                                    {{ entry.timestamp|time:"H:i:s" }}
+                                {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% for entry in day.list %}
+                                {% if entry.type == "OUT" %}
+                                    {{ entry.timestamp|time:"H:i:s" }}
+                                {% endif %}
+                            {% endfor %}
+                        </td> {% endcomment %}
+                    {% comment %} </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="text-warning">No attendance history available.</p>
+    {% endif %}
+</div> {% endcomment %}
+
+
+
+<!-- Leaflet JS -->
+{% comment %} <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script> {% endcomment %}
+{% comment %} {% if attendance %}
+{% endif %} {% endcomment %}
+{% comment %} </body>
+</html> {% endcomment %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Employee Attendance Detail</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        #map {
+            height: 300px;
+            width: 100%;
+        }
+        .profile-img {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        
+    </style>
+</head>
+<body>
+<div class="container mt-4">
+    <h2>Details for {{ employee.user.get_full_name }}</h2>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            {% if employee.image %}
+                <img src="{{ employee.image.url }}" class="profile-img" alt="Profile">
+            {% endif %}
+        </div>
+        <div class="col-md-8">
+            {% comment %} <p><strong>Phone:</strong> {{ employee.phone }}</p> {% endcomment %}
+            {% if schedule %}
+                <p><strong>Work Location:</strong> {{ schedule.location.name }}</p>
+                <p><strong>Ward:</strong> Ward {{ schedule.location.ward_number.ward_number }} - {{ schedule.location.ward_number.name }}</p>
+                <p><strong>Status:</strong> {{ schedule.status }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <hr>
+    <h4 class="mt-5 mb-3 text-primary">📅 Attendance History</h4>
+    {% if attendance_history %}
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead class="table-secondary">
+                <tr>
+                    <th>Date</th>
+                    <th>Ward</th>
+                    <th>Place</th>
+                    <th>Logged IN</th>
+                    <th>Logged OUT</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in attendance_history %}
+                <tr>
+                    <td>{{ record.timestamp.date }}</td>
+                    <td>
+                        {% if record.work_schedule.location.ward_number %}
+                            Ward {{ record.work_schedule.location.ward_number.ward_number }} - {{ record.work_schedule.location.ward_number.name }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if record.work_schedule.location %}
+                            {{ record.work_schedule.location.name }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if record.check_in %}
+                            {{ record.check_in|time:"H:i:s" }}
+                        {% else %}
+                            Not Available
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if record.check_out %}
+                            {{ record.check_out|time:"H:i:s" }}
+                        {% else %}
+                            Not Available
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="text-warning">No attendance history available.</p>
+    {% endif %}
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</body>
+</html>
+

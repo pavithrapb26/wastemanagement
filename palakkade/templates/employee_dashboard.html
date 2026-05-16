@@ -1,0 +1,684 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Employee Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Bootstrap and Leaflet -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <style>
+        body {
+            background-color: #f0f4f8;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        .profile-card {
+            background: linear-gradient(145deg, #3a9ad9, #36d1dc);
+            color: white;
+            border-radius: 16px;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .profile-img {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #fff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .info-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        .attendance-box {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 12px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .map-container {
+            height: 180px;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .messages-btn {
+            background: #dceefa;
+            padding: 10px 20px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 500;
+        }
+        .messages-btn:hover {
+            background: #cbe4f5;
+        }
+        .card {
+    border-radius: 12px;
+    transition: transform 0.3s ease;
+}
+.card:hover {
+    transform: scale(1.02);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+</style>
+</head>
+<body>
+<div class="container py-4">
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    {% endif %}
+    <div class="row g-4">
+
+        <!-- LEFT COLUMN -->
+        <div class="col-md-4">
+            <div class="profile-card">
+                {% if employee.image %}
+                    <img src="{{ employee.image.url }}" class="profile-img">
+                {% else %}
+                    <img src="https://via.placeholder.com/140" class="profile-img">
+                {% endif %}
+                <h4 class="mt-3">{{ employee.user.first_name }}</h4>
+                <p>Employee</p>
+            </div>
+            {% if attendance %}
+                <div class="info-card mt-3">
+                    <h6>Attendance Location</h6>
+                    <div id="map" class="map-container"></div>
+                </div>
+            {% endif %}
+
+            <!-- LEAVE REQUEST SECTION -->
+            <div class="info-card mt-3">
+                <h5>Leave Request</h5>
+                
+                {% if leave_request %}
+                    {% if leave_request.status == 'PENDING' %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-clock me-2"></i> Request Pending...
+                        </div>
+                    {% elif leave_request.status == 'APPROVED' %}
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i> Your leave request is accepted.
+                        </div>
+                    {% elif leave_request.status == 'REJECTED' %}
+                        <div class="alert alert-danger">
+                            <i class="fas fa-times-circle me-2"></i> Your leave request is rejected, you have to work today.
+                        </div>
+                    {% endif %}
+                {% endif %}
+
+                {% if not leave_request or leave_request.status == 'REJECTED' %}
+                    <form action="{% url 'submit_leave_request' %}" method="POST">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Select Date</label>
+                            <select name="leave_date" class="form-select mb-2" required>
+                                <option value="today">Today</option>
+                                <option value="tomorrow">Tomorrow</option>
+                            </select>
+                            
+                            <label class="form-label small fw-bold">Leave Type</label>
+                            <select name="leave_type" class="form-select mb-2" required>
+                                <option value="Sick">Sick Leave</option>
+                                <option value="Emergency">Family Emergency</option>
+                                <option value="Official">Official Duty</option>
+                                <option value="Casual">Casual / Other</option>
+                            </select>
+
+                            <textarea name="reason" class="form-control" rows="2" placeholder="Reason for leave" required></textarea>
+                        </div>
+                        <div class="alert alert-warning small py-1">
+                            <i class="fas fa-exclamation-triangle"></i> Note: Work is still assigned until approved.
+                        </div>
+                        <button type="submit" class="btn btn-warning w-100 text-dark fw-bold">Submit Request</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+        <!-- RIGHT COLUMN -->
+        <div class="col-md-8">
+            <!-- MESSAGES -->
+            <div class="info-card">
+                <a href="javascript:void(0)" onclick="toggleChatPanel()" class="d-flex justify-content-between text-decoration-none">
+                    <span>Messages</span>
+                    <span id="chat-badge" class="badge bg-danger rounded-circle" {% if not has_unread_messages %}style="display:none"{% endif %}>
+                        {% if has_unread_messages %}&nbsp;{% endif %}
+                    </span>
+                </a>
+            </div>
+            <!-- TODAY WORK (ROUTINE) -->
+            <div class="info-card">
+                <h5 class="text-primary fw-bold mb-3"><i class="fas fa-clipboard-list me-2"></i>Today’s Work</h5>
+                
+                {% for task in routine_schedule %}
+                    <div class="card mb-3 shadow-sm border-start border-4 border-info">
+                        <div class="card-body">
+                            <p><strong>Date:</strong> {{ task.date }}</p>
+                            <p><strong>Cluster:</strong> {{ task.cluster.name|default:"N/A" }}</p>
+                            <p><strong>Ward:</strong>
+                                {% if task.cluster.wardname %}
+                                    Ward {{ task.cluster.wardno }} - {{ task.cluster.wardname }}
+                                {% elif task.landmark.ward %}
+                                    {{ task.landmark.ward }}
+                                {% else %} N/A {% endif %}
+                            </p>
+                            {% if task.landmark %}
+                                <p><strong>Location:</strong> {{ task.landmark.name|default:task.landmark.gid }}</p>
+                            {% endif %}
+                            
+                            <p><strong>Work Type:</strong>
+                                <span class="badge bg-info">Routine Work</span>
+                            </p>
+                            <p><strong>Task Type:</strong>
+                                <span class="badge bg-success">{{ task.get_task_type_display }}</span>
+                            </p>
+
+                            <p><strong>Status:</strong>
+                                {% if task.status == "ASSIGNED" %}<span class="badge bg-secondary">Not Started</span>
+                                {% elif task.status == "IN_PROGRESS" %}<span class="badge bg-warning text-dark">In Progress</span>
+                                 {% elif task.status == "COMPLETED" %}<span class="badge bg-success">{% if task.completion_status == 'verified' %}Verified{% else %}Completed{% endif %}</span>
+                                {% elif task.status == "ABSENT" %}<span class="badge bg-danger">Absent</span>
+                                {% elif task.status == "BLOCKED" %}<span class="badge bg-dark">Blocked (Leave)</span>
+                                {% elif task.status == "REJECTED" %}<span class="badge bg-danger">Rejected</span>
+                                {% endif %}
+
+                                {% if task.submission and task.submission.status == "REJECTED" %}
+                                    <div class="alert alert-warning mt-2 small">
+                                        <strong>Reason:</strong> {{ task.submission.remarks }}
+                                    </div>
+                                {% endif %}
+                            </p>
+
+                            <!-- ACTION -->
+                            {% if attendance_status == "in" %}
+                                {% if task.status == "ASSIGNED" %}
+                                    <form method="POST" action="{% url 'start_work' task.id %}">
+                                        {% csrf_token %}
+                                        <button class="btn btn-primary btn-sm">Start Work</button>
+                                    </form>
+                                {% elif task.status == "IN_PROGRESS" %}
+                                    {% if task.submission and task.submission.status == "SUBMITTED" %}
+                                        <button class="btn btn-secondary btn-sm" disabled>Submitted for Verification...</button>
+                                    {% else %}
+                                        <button class="btn btn-success btn-sm" onclick="toggleSubmitPanel('{% url 'submit_work' task.id %}')">Submit Work</button>
+                                    {% endif %}
+                                {% elif task.status == "REJECTED" %}
+                                    <button class="btn btn-warning btn-sm text-dark fw-bold" onclick="toggleSubmitPanel('{% url 'submit_work' task.id %}')">
+                                        <i class="fas fa-redo me-1"></i>Redo Work
+                                    </button>
+                                {% endif %}
+                            {% else %}
+                                <div class="alert alert-info py-1 small m-0">Mark attendance to start</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small">No routine work assigned.</p>
+                {% endfor %}
+            </div>
+
+            <!-- NEW INDEPENDENT SPECIAL WORK SECTION -->
+            <div class="info-card border border-warning shadow-sm">
+                <h5 class="text-warning fw-bold mb-3"><i class="fas fa-hammer me-2"></i>New Special Assignments</h5>
+                
+                {% for task in special_schedule_new %}
+                    <div class="card mb-3 shadow-sm border-start border-4 border-warning" style="background-color: #fffdf5;">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="fw-bold text-dark m-0">{{ task.task_type }}</h6>
+                                <span class="badge {% if task.priority == 'high' %}bg-danger{% else %}bg-warning text-dark{% endif %} ml-2">
+                                    {{ task.priority|upper }}
+                                </span>
+                            </div>
+                            <p class="mb-1"><strong>Details:</strong> {{ task.description }}</p>
+                            <p class="mb-2"><strong>Assigned by:</strong> {{ task.official.user.get_full_name }}</p>
+                            
+                            <p class="mb-3"><strong>Status:</strong>
+                                {% if task.status == "ASSIGNED" %}<span class="badge bg-secondary">Not Started</span>
+                                {% elif task.status == "IN_PROGRESS" %}<span class="badge bg-info">Started</span>
+                                {% elif task.status == "SUBMITTED" %}<span class="badge bg-warning text-dark">Waiting for Verification</span>
+                                 {% elif task.status == "REJECTED" %}<span class="badge bg-danger">Rejected - Redo</span>
+                                 {% elif task.status == "VERIFIED" %}<span class="badge bg-success">Verified</span>
+                                 {% endif %}
+                            </p>
+
+                            <!-- ACTION -->
+                            {% if attendance_status == "in" %}
+                                {% if task.status == "ASSIGNED" or task.status == "REJECTED" %}
+                                    {% if task.status == "REJECTED" %}
+                                        <div class="alert alert-danger py-1 small mb-2">
+                                            <strong>Reason:</strong> {{ task.submission.remarks }}
+                                        </div>
+                                    {% endif %}
+                                    <button class="btn btn-warning text-dark fw-bold btn-sm shadow-sm" onclick="toggleSubmitPanel('{% url 'employee_submit_special_work' task.id %}')">
+                                        <i class="fas fa-upload me-1"></i> Submit Work
+                                    </button>
+                                {% elif task.status == "SUBMITTED" %}
+                                    <button class="btn btn-secondary btn-sm" disabled>Submitted</button>
+                                {% endif %}
+                            {% else %}
+                                <div class="alert alert-info py-1 small m-0">Mark attendance to submit</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-muted small">No active special tasks assigned today.</p>
+                {% endfor %}
+            </div>
+
+
+
+            <!-- ATTENDANCE -->
+            <div class="info-card">
+                <h5>Attendance</h5>
+                {% if attendance_status == "in" %}
+                    <div class="alert alert-success text-center">You are marked IN</div>
+                {% elif attendance_status == "out" %}
+                    <div class="alert alert-danger text-center">You are marked OUT</div>
+                {% elif attendance_status == "leave" %}
+                     <div class="alert alert-info text-center">You are on LEAVE today</div>
+                {% elif attendance_status == "absent" %}
+                     <div class="alert alert-danger text-center">You are marked ABSENT</div>
+                {% endif %}
+                {% if attendance_status != "out" and attendance_status != "leave" and attendance_status != "absent" %}
+                    <form method="POST" enctype="multipart/form-data" action="{% url 'mark_attendance' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="latitude" id="latitude">
+                        <input type="hidden" name="longitude" id="longitude">
+                        <div class="mb-3">
+                            <input type="file" name="selfie" class="form-control" required>
+                        </div>
+                        <div id="location-status" class="text-muted small mb-2">Detecting Location...</div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            Submit Attendance
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Submit Work Sidebar -->
+<div id="submitPanel" class="submit-sidebar">
+    <div class="sidebar-header">
+        <h4 class="m-0">Submit Work Details</h4>
+        <button onclick="closeSubmitPanel()" class="btn-close"></button>
+    </div>
+    <div id="submitContent" class="sidebar-content">Loading...</div>
+</div>
+
+<style>
+.submit-sidebar {
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: 450px;
+    background: #fff;
+    box-shadow: -5px 0 25px rgba(0,0,0,0.15);
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    z-index: 2000;
+    display: flex; flex-direction: column;
+}
+.submit-sidebar.active { transform: translateX(0); }
+.sidebar-header {
+    padding: 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; background: #f8f9fa;
+}
+.sidebar-content { flex: 1; overflow-y: auto; padding: 20px; }
+@media(max-width: 576px) { .submit-sidebar { width: 100%; } }
+</style>
+
+<script>
+function bindForm(c) {
+    const form = c.querySelector('form');
+    if(form) {
+         form.onsubmit = async function(e) {
+             e.preventDefault();
+             const btn = form.querySelector('button');
+             const originalText = btn ? btn.innerText : 'Submit';
+             if(btn) { btn.disabled = true; btn.innerText = 'Submitting...'; }
+             
+             try {
+                 const resp = await fetch(form.action, {
+                     method: 'POST',
+                     body: new FormData(form),
+                     headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                 });
+                 
+                 // Check if redirected to dashboard (Success)
+                 if(resp.url.includes('employee_dashboard') || resp.ok) {
+                     window.location.reload(); 
+                 } else {
+                     alert("Submission issue. Please check your network.");
+                     if(btn) { btn.disabled = false; btn.innerText = originalText; }
+                 }
+             } catch(err) {
+                 alert("Error: " + err);
+                 if(btn) { btn.disabled = false; btn.innerText = originalText; }
+             }
+         };
+    }
+}
+
+function toggleSubmitPanel(url) {
+    const p = document.getElementById('submitPanel');
+    const c = document.getElementById('submitContent');
+    p.classList.add('active');
+    c.innerHTML = '<div class="text-center p-4 text-muted">Loading form...</div>';
+    
+    fetch(url)
+        .then(r => r.text())
+        .then(html => {
+             const doc = new DOMParser().parseFromString(html, 'text/html');
+             const content = doc.querySelector('.container');
+             
+             if(content) {
+                 c.innerHTML = '';
+                 c.appendChild(content);
+                 
+                 // Bind AJAX
+                 bindForm(c);
+                 
+                 // Geo for submission
+                 if(navigator.geolocation) {
+                     navigator.geolocation.getCurrentPosition(pos => {
+                         const lat = document.getElementById('submit_lat');
+                         const lng = document.getElementById('submit_lng');
+                         if(lat) lat.value = pos.coords.latitude;
+                         if(lng) lng.value = pos.coords.longitude;
+                         
+                         // Update UI if it exists (for Special Work form)
+                         const statusDiv = document.getElementById('location-status');
+                         if(statusDiv) {
+                             statusDiv.className = "alert alert-success py-2";
+                             statusDiv.innerText = "📍 Location captured successfully!";
+                         }
+                         const submitBtn = document.getElementById('submit-btn');
+                         if(submitBtn) submitBtn.disabled = false;
+                     }, err => {
+                         const statusDiv = document.getElementById('location-status');
+                         if(statusDiv) {
+                             statusDiv.className = "alert alert-danger py-2";
+                             statusDiv.innerText = "❌ Please enable GPS: " + err.message;
+                         }
+                     });
+                 }
+             } else {
+                 c.innerHTML = '<div class="alert alert-danger">Error loading form.</div>';
+             }
+        }).catch(err => {
+            c.innerHTML = '<div class="alert alert-danger">Connection Error.</div>';
+        });
+}
+function closeSubmitPanel() {
+    document.getElementById('submitPanel').classList.remove('active');
+}
+</script>
+
+<!-- JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script>
+    const latInput = document.getElementById("latitude");
+    const lngInput = document.getElementById("longitude");
+    const statusDiv = document.getElementById("location-status");
+
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(pos){
+                latInput.value = pos.coords.latitude;
+                lngInput.value = pos.coords.longitude;
+                if(statusDiv) {
+                    statusDiv.innerText = "Location Found ✓";
+                    statusDiv.className = "text-success small mb-2 fw-bold";
+                }
+            },
+            function(err) {
+                console.error("GPS Error:", err);
+                if(statusDiv) {
+                    statusDiv.innerText = "Location Failed: " + err.message;
+                    statusDiv.className = "text-danger small mb-2 fw-bold";
+                }
+                alert("GPS Error: " + err.message + ". Please allow location access.");
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 30000,
+                maximumAge: 0
+            }
+        );
+    } else {
+        if(statusDiv) statusDiv.innerText = "Geolocation not supported.";
+        alert("Geolocation is not supported by this browser.");
+    }
+</script>
+<script>
+{% if attendance %}
+    var lat = {{ attendance.latitude|default:"null" }};
+    var lng = {{ attendance.longitude|default:"null" }};
+
+    if (lat && lng) {
+        // GPS captured — show check-in location on map
+        var attendMap = L.map('map').setView([lat, lng], 17);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(attendMap);
+
+        L.marker([lat, lng]).addTo(attendMap)
+            .bindPopup('<b>Check-in Location</b><br>Lat: ' + lat.toFixed(5) + '<br>Lng: ' + lng.toFixed(5))
+            .openPopup();
+    } else {
+        // No GPS — show a message instead of a broken map
+        var mapDiv = document.getElementById('map');
+        if (mapDiv) {
+            mapDiv.innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;background:#f8f9fa;border-radius:12px;color:#6c757d;font-size:13px;"><i class="fas fa-map-marker-alt me-2"></i>Location not captured at check-in</div>';
+        }
+    }
+{% endif %}
+</script>
+<!-- Chat Sidebar -->
+<div id="chatPanel" class="chat-sidebar">
+    <div class="chat-header">
+        <div class="d-flex align-items-center">
+            <div class="avatar-circle">O</div>
+            <div class="ms-2">
+                <h6 class="m-0 fw-bold">Official Chat</h6>
+                <small class="text-white-50" style="font-size:11px;">● Online</small>
+            </div>
+        </div>
+        <button onclick="toggleChatPanel()" class="btn-close btn-close-white"></button>
+    </div>
+    <div id="chatBody" class="chat-body">
+        <div class="text-center text-muted small mt-5">Loading messages...</div>
+    </div>
+    <div class="chat-footer">
+        <form id="chatForm" onsubmit="sendChatMessage(event)" class="d-flex align-items-center gap-2">
+            {% csrf_token %}
+            <label for="chatAttach" class="btn btn-light btn-sm rounded-circle shadow-sm" title="Attach Image">
+                📎 <input type="file" id="chatAttach" accept="image/*" hidden onchange="this.parentElement.classList.add('bg-info', 'text-white')">
+            </label>
+            <input type="text" id="chatInput" class="form-control rounded-pill border-0 bg-white shadow-sm" placeholder="Type a message..." style="font-size:14px;">
+            <button type="submit" class="btn btn-success rounded-circle shadow-sm d-flex align-items-center justify-content-center" style="width:38px; height:38px;">
+                ➤
+            </button>
+        </form>
+    </div>
+</div>
+
+<style>
+/* Chat Panel Styles */
+.chat-sidebar {
+    position: fixed; top: 0; right: 0; bottom: 0;
+    width: 400px;
+    background: #fff;
+    box-shadow: -5px 0 30px rgba(0,0,0,0.15);
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 2050;
+    display: flex; flex-direction: column;
+}
+.chat-sidebar.active { transform: translateX(0); }
+
+.chat-header {
+    background: linear-gradient(135deg, #0f5132, #198754);
+    color: white; padding: 15px;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.chat-body {
+    flex: 1; overflow-y: auto; padding: 20px;
+    background: #e5ddd5;
+    background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+    display: flex; flex-direction: column; gap: 10px;
+}
+
+.chat-footer {
+    padding: 10px; background: #f0f0f0; border-top: 1px solid #ddd;
+}
+
+.chat-bubble {
+    padding: 8px 12px; border-radius: 12px; max-width: 80%; position: relative; font-size: 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    word-wrap: break-word;
+}
+.chat-received {
+    align-self: flex-start; background: #fff; border-top-left-radius: 0;
+}
+.chat-sent {
+    align-self: flex-end; background: #d9fdd3; border-top-right-radius: 0;
+}
+.chat-time {
+    font-size: 10px; color: #999; display: block; text-align: right; margin-top: 4px;
+}
+.avatar-circle {
+    width: 40px; height: 40px; background: rgba(255,255,255,0.2); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;
+}
+
+@media(max-width: 576px) { .chat-sidebar { width: 100%; } }
+</style>
+
+<script>
+let chatInterval;
+
+function toggleChatPanel() {
+    const p = document.getElementById('chatPanel');
+    if(p.classList.contains('active')) {
+        p.classList.remove('active');
+        if(chatInterval) clearInterval(chatInterval);
+    } else {
+        p.classList.add('active');
+        loadChatMessages();
+        chatInterval = setInterval(loadChatMessages, 3000); // Poll every 3s
+        
+        // Hide badge locally
+        const badge = document.getElementById('chat-badge');
+        if(badge) badge.style.display = 'none';
+    }
+}
+
+async function loadChatMessages() {
+    try {
+        const res = await fetch("{% url 'get_employee_chat_history' %}");
+        const data = await res.json();
+        
+        if(data.status === 'success') {
+            const body = document.getElementById('chatBody');
+            const wasAtBottom = body.scrollHeight - body.scrollTop <= body.clientHeight + 50;
+            
+            let html = '';
+            if(data.messages.length === 0) {
+                html = '<div class="text-center text-muted small mt-5">No messages yet. Say hints!</div>';
+            } else {
+                let lastDate = '';
+                data.messages.forEach(m => {
+                    // Date separator
+                    if(m.date !== lastDate) {
+                        html += `<div class="text-center my-2"><span class="badge bg-secondary opacity-50 small">${m.date}</span></div>`;
+                        lastDate = m.date;
+                    }
+                    
+                    const cls = m.sender === 'me' ? 'chat-sent' : 'chat-received';
+                    const img = m.image ? `<div class="mt-1"><a href="${m.image}" target="_blank"><img src="${m.image}" style="max-width:200px; border-radius:8px;"></a></div>` : '';
+                    
+                    html += `
+                    <div class="chat-bubble ${cls}">
+                        ${m.text}
+                        ${img}
+                        <span class="chat-time">
+                           ${m.time} 
+                           ${m.sender === 'me' ? '<span class="text-primary">✓</span>' : ''}
+                        </span>
+                    </div>`;
+                });
+            }
+            
+            // Only update if changed (simple length check or content check would be better, but innerHTML is okay for now)
+            if(body.innerHTML.length !== html.length) { 
+                body.innerHTML = html;
+                if(wasAtBottom) body.scrollTop = body.scrollHeight;
+            }
+        }
+    } catch(e) {
+        console.error("Chat load error:", e);
+    }
+}
+
+async function sendChatMessage(e) {
+    e.preventDefault();
+    const input = document.getElementById('chatInput');
+    const file = document.getElementById('chatAttach');
+    const text = input.value.trim();
+    
+    if(!text && (!file.files || file.files.length === 0)) return;
+    
+    // Optimistic UI updates could go here
+    
+    const formData = new FormData();
+    formData.append('message', text);
+    if(file.files.length > 0) formData.append('image', file.files[0]);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    
+    try {
+        const res = await fetch("{% url 'send_employee_chat_ajax' %}", {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await res.json();
+        
+        if(data.status === 'success') {
+            input.value = '';
+            file.value = '';
+            file.parentElement.classList.remove('bg-info', 'text-white');
+            loadChatMessages(); // Refresh to show new message
+        } else {
+            alert("Failed to send: " + data.message);
+        }
+    } catch(err) {
+        console.error(err);
+        alert("Network error.");
+    }
+}
+</script>
+</body>
+</html>
+
+
+
+
+
+
+

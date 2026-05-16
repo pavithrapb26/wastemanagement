@@ -1,0 +1,140 @@
+{% load static %}
+{% block title %}GIS Work Assignment Preview{% endblock %}
+{% block content %}
+
+<style>
+    /* ===== Layout ===== */
+    .preview-container {
+        padding: 24px;
+    }
+
+    .preview-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+    }
+
+    .preview-header h2 {
+        margin: 0;
+        font-weight: 600;
+    }
+
+    /* ===== Assignment Cards ===== */
+    .assignment-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 20px;
+    }
+
+    .assignment-card {
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 18px 20px;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+        position: relative;
+        transition: transform 0.2s ease;
+    }
+
+    .assignment-card:hover {
+        transform: translateY(-3px);
+    }
+
+    /* ===== Card Header ===== */
+    .card-header {
+        font-size: 15px;
+        font-weight: 600;
+        margin-bottom: 12px;
+        color: #1f2937;
+    }
+
+    /* ===== Details ===== */
+    .card-detail {
+        font-size: 14px;
+        margin-bottom: 8px;
+        color: #374151;
+    }
+
+    .card-detail span {
+        font-weight: 600;
+        color: #111827;
+    }
+
+    /* ===== Edit Button ===== */
+    .edit-btn {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        background: #2563eb;
+        color: white;
+        border: none;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .edit-btn:hover {
+        background: #1e40af;
+    }
+</style>
+
+<div class="preview-container">
+
+    <!-- ===== Header ===== -->
+    <div class="preview-header">
+        <h2>GIS Daily Work Assignment Preview</h2>
+        <div><strong>Date:</strong> {{ today }}</div>
+    </div>
+
+    <!-- ===== Assignment Cards ===== -->
+    <div class="assignment-grid">
+
+        {% for work in schedule %}
+        <div class="assignment-card">
+
+            <div class="card-header">
+                Assignment #{{ forloop.counter }}
+            </div>
+
+            <div class="card-detail">
+                <span>Employee:</span>
+                {{ work.employee.user.get_full_name|default:work.employee.user.username }}
+            </div>
+
+            <div class="card-detail">
+                <span>Cluster:</span>
+                {{ work.cluster.name |default:"N/A" }}
+            </div>
+
+            {% if work.landmark %}
+            <div class="card-detail">
+                <span>Place:</span>
+                {{ work.landmark.gid|default:"N/A" }}
+            </div>
+            {% endif %}
+
+            {% if work.landmark.wardno %}
+            <div class="card-detail">
+                <span>Ward:</span>
+                {{ work.landmark.wardno|default:"N/A" }}
+            </div>
+            {% endif %}
+
+            <div class="card-detail">
+                <span>Task Type:</span>
+                {{ work.task_type|default:"General Waste Collection" }}
+            </div>
+
+            <!-- Edit Button -->
+            {% comment %} <a href="{% url 'edit_work_assignment' work.id %}"> {% endcomment %}
+                <button class="edit-btn">Edit</button>
+                {% comment %} </a> {% endcomment %}
+
+        </div>
+        {% empty %}
+        <p>No work assignments generated.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

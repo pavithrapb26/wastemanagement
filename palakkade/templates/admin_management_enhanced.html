@@ -1,0 +1,1075 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Admin Dashboard - Palakkad Waste Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .admin-container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .admin-header {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .admin-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .admin-title i {
+            font-size: 42px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .admin-title h1 {
+            font-size: 32px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0;
+        }
+
+        .admin-title p {
+            color: #666;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn-header {
+            padding: 12px 25px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-classic {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-home {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-header:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.6);
+            color: white;
+        }
+
+        /* Alert Banner */
+        .alert-banner {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: pulse 2s infinite;
+        }
+
+        .alert-banner i {
+            font-size: 32px;
+        }
+
+        .alert-banner h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .alert-banner p {
+            margin: 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+        }
+
+        .stat-number {
+            font-size: 36px;
+            font-weight: 800;
+            color: #333;
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #666;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+
+        .stat-trend {
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .trend-up {
+            color: #11998e;
+        }
+
+        .trend-down {
+            color: #f5576c;
+        }
+
+        /* Color Variants */
+        .purple { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .green { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .blue { background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%); }
+        .pink { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .orange { background: linear-gradient(135deg, #f46b45 0%, #eea849 100%); }
+        .red { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); }
+        .teal { background: linear-gradient(135deg, #0ba360 0%, #3cba92 100%); }
+        .indigo { background: linear-gradient(135deg, #4568dc 0%, #b06ab3 100%); }
+
+        /* Tab Navigation */
+        .tab-navigation {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 14px 20px;
+            border: none;
+            background: transparent;
+            color: #666;
+            font-weight: 600;
+            font-size: 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .tab-btn:hover {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Content Cards */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .content-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Data Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+
+        .data-table thead th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+
+        .data-table thead th:first-child {
+            border-radius: 10px 0 0 10px;
+        }
+
+        .data-table thead th:last-child {
+            border-radius: 0 10px 10px 0;
+        }
+
+        .data-table tbody tr {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .data-table tbody tr:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.2);
+        }
+
+        .data-table tbody td {
+            padding: 15px 12px;
+        }
+
+        .data-table tbody tr td:first-child {
+            border-radius: 10px 0 0 10px;
+        }
+
+        .data-table tbody tr td:last-child {
+            border-radius: 0 10px 10px 0;
+        }
+
+        /* Badge Styles */
+        .badge-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-completed {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .badge-assigned {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .badge-progress {
+            background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%);
+            color: white;
+        }
+
+        .badge-blocked {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .badge-leave {
+            background: linear-gradient(135deg, #f46b45 0%, #eea849 100%);
+            color: white;
+        }
+
+        .badge-absent {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        /* Info Box */
+        .info-box {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-left: 4px solid #667eea;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .info-box h4 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .info-box p {
+            font-size: 14px;
+            color: #666;
+            margin: 0;
+        }
+
+        /* Warning Box */
+        .warning-box {
+            background: linear-gradient(135deg, rgba(240, 147, 251, 0.1) 0%, rgba(245, 87, 108, 0.1) 100%);
+            border-left: 4px solid #f5576c;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .warning-box h4 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #f5576c;
+            margin-bottom: 8px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        /* Quick Action Button */
+        .btn-action {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .admin-header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .tab-btn {
+                min-width: 120px;
+                font-size: 12px;
+                padding: 10px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Header -->
+        <div class="admin-header">
+            <div class="admin-title">
+                <i class="fas fa-user-shield"></i>
+                <div>
+                    <h1>Enhanced Admin Dashboard</h1>
+                    <p>Complete Visibility & Control - Palakkad Waste Management</p>
+                </div>
+            </div>
+            <div class="header-buttons">
+                <a href="{% url 'admin_page' %}" class="btn-header btn-classic">
+                    <i class="fas fa-th-large"></i> Classic View
+                </a>
+                <a href="{% url 'index' %}" class="btn-header btn-home">
+                    <i class="fas fa-home"></i> Home
+                </a>
+            </div>
+        </div>
+
+        <!-- Critical Alerts Banner -->
+        {% if critical_alerts_count > 0 %}
+        <div class="alert-banner">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+                <h3>⚠️ {{ critical_alerts_count }} Critical Alert{{ critical_alerts_count|pluralize }}</h3>
+                <p>Work{{ critical_alerts_count|pluralize:" is,s are" }} assigned to absent/on-leave employees. Immediate action required!</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Stats Overview -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div>
+                        <div class="stat-number">{{ todays_total }}</div>
+                        <div class="stat-label">Today's Total Works</div>
+                    </div>
+                    <div class="stat-icon purple">
+                        <i class="fas fa-calendar-day"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div>
+                        <div class="stat-number">{{ todays_completed }}</div>
+                        <div class="stat-label">Completed Today</div>
+                    </div>
+                    <div class="stat-icon green">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div>
+                        <div class="stat-number">{{ incomplete_count }}</div>
+                        <div class="stat-label">Incomplete Works</div>
+                    </div>
+                    <div class="stat-icon red">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div>
+                        <div class="stat-number">{{ available_landmarks }}</div>
+                        <div class="stat-label">Available Landmarks</div>
+                    </div>
+                    <div class="stat-icon blue">
+                        <i class="fas fa-map-marker"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div>
+                        <div class="stat-number">{{ employees_with_work_count }}</div>
+                        <div class="stat-label">Employees with Work</div>
+                    </div>
+                    <div class="stat-icon teal">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div>
+                        <div class="stat-number">{{ idle_employees_count }}</div>
+                        <div class="stat-label">Idle Employees</div>
+                    </div>
+                    <div class="stat-icon orange">
+                        <i class="fas fa-user-clock"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div>
+                        <div class="stat-number">{{ leave_count }}</div>
+                        <div class="stat-label">On Leave Today</div>
+                    </div>
+                    <div class="stat-icon pink">
+                        <i class="fas fa-umbrella-beach"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div>
+                        <div class="stat-number">{{ new_employees_count }}</div>
+                        <div class="stat-label">New Employees</div>
+                    </div>
+                    <div class="stat-icon indigo">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="tab-navigation">
+            <button class="tab-btn active" onclick="openTab('overview')">
+                <i class="fas fa-chart-line"></i> Overview
+            </button>
+            <button class="tab-btn" onclick="openTab('todaysWork')">
+                <i class="fas fa-calendar-check"></i> Today's Works
+            </button>
+            <button class="tab-btn" onclick="openTab('incomplete')">
+                <i class="fas fa-exclamation-triangle"></i> Incomplete Works
+            </button>
+            <button class="tab-btn" onclick="openTab('employees')">
+                <i class="fas fa-users"></i> Employee Status
+            </button>
+            <button class="tab-btn" onclick="openTab('alerts')">
+                <i class="fas fa-bell"></i> Critical Alerts
+            </button>
+            <button class="tab-btn" onclick="openTab('classic')">
+                <i class="fas fa-cog"></i> Manage Data
+            </button>
+        </div>
+
+        <!-- Tab: Overview -->
+        <div id="overview" class="tab-content active">
+            <div class="content-card">
+                <h2 class="card-title">
+                    <i class="fas fa-chart-pie"></i>
+                    System Overview
+                </h2>
+
+                <div class="info-box">
+                    <h4>📊 Today's Work Distribution</h4>
+                    <p>
+                        <strong>Assigned:</strong> {{ todays_assigned }} | 
+                        <strong>In Progress:</strong> {{ todays_in_progress }} | 
+                        <strong>Completed:</strong> {{ todays_completed }} | 
+                        <strong>Blocked:</strong> {{ todays_blocked }}
+                    </p>
+                </div>
+
+                <div class="info-box">
+                    <h4>🗺️ Landmark Status</h4>
+                    <p>
+                        <strong>Total Landmarks:</strong> {{ total_landmarks }} | 
+                        <strong>Assigned Today:</strong> {{ assigned_landmarks }} | 
+                        <strong>Available:</strong> {{ available_landmarks }}
+                    </p>
+                </div>
+
+                <div class="info-box">
+                    <h4>👥 Employee Status</h4>
+                    <p>
+                        <strong>Total:</strong> {{ total_employees }} | 
+                        <strong>Working:</strong> {{ employees_with_work_count }} | 
+                        <strong>Idle:</strong> {{ idle_employees_count }} | 
+                        <strong>On Leave:</strong> {{ leave_count }} | 
+                        <strong>Absent:</strong> {{ absent_count }}
+                    </p>
+                </div>
+
+                {% if incomplete_count > 0 %}
+                <div class="warning-box">
+                    <h4>⚠️ Action Required</h4>
+                    <p>
+                        <strong>{{ incomplete_count }}</strong> work{{ incomplete_count|pluralize }} from previous days {{ incomplete_count|pluralize:"was,were" }} not completed and {{ incomplete_count|pluralize:"has,have" }} been archived. 
+                        These works are now lost in the system. Click on "Incomplete Works" tab to view details.
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Tab: Today's Works -->
+        <div id="todaysWork" class="tab-content">
+            <div class="content-card">
+                <h2 class="card-title">
+                    <i class="fas fa-calendar-check"></i>
+                    Today's Work Assignments ({{ todays_total }})
+                </h2>
+
+                {% if todays_total > 0 %}
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Employee</th>
+                                <th>Cluster</th>
+                                <th>Landmark</th>
+                                <th>Task Type</th>
+                                <th>Status</th>
+                                <th>Official</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for work in works %}
+                            {% if work.date == today %}
+                            <tr>
+                                <td><strong>#{{ work.id }}</strong></td>
+                                <td>{{ work.employee.user.get_full_name }}</td>
+                                <td>{{ work.cluster.name|default:"N/A" }}</td>
+                                <td>
+                                    {% if work.landmark %}
+                                        {{ work.landmark.name }} ({{ work.landmark.gid }})
+                                    {% else %}
+                                        <em>Standby</em>
+                                    {% endif %}
+                                </td>
+                                <td>{{ work.task_type|title }}</td>
+                                <td>
+                                    <span class="badge-status badge-{{ work.status|lower }}">
+                                        {{ work.status }}
+                                    </span>
+                                </td>
+                                <td>{{ work.official.user.get_full_name }}</td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-clipboard-list"></i>
+                    <h3>No Works Assigned Today</h3>
+                    <p>Click "Auto Assign" from the official dashboard to generate today's assignments</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Tab: Incomplete Works -->
+        <div id="incomplete" class="tab-content">
+            <div class="content-card">
+                <h2 class="card-title">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    Incomplete/Archived Works ({{ incomplete_count }})
+                </h2>
+
+                <div class="warning-box">
+                    <h4>🚨 What are "Incomplete Works"?</h4>
+                    <p>
+                        These are works that were assigned on previous days but were NOT completed. When a new day starts, 
+                        all unfinished works from yesterday get automatically <strong>archived</strong> (work_cycle_status='archived'). 
+                        This means:<br>
+                        • The work is no longer "active"<br>
+                        • The landmark becomes available for reassignment<br>
+                        • No one is held accountable for the incomplete work<br>
+                        • The incomplete work just "disappears" into the archive
+                    </p>
+                </div>
+
+                {% if incomplete_count > 0 %}
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Date</th>
+                                <th>Employee</th>
+                                <th>Landmark</th>
+                                <th>Cluster</th>
+                                <th>Status</th>
+                                <th>Official</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for work in incomplete_works %}
+                            <tr>
+                                <td><strong>#{{ work.id }}</strong></td>
+                                <td>{{ work.date }}</td>
+                                <td>{{ work.employee.user.get_full_name }}</td>
+                                <td>
+                                    {% if work.landmark %}
+                                        {{ work.landmark.name }} ({{ work.landmark.gid }})
+                                    {% else %}
+                                        <em>Standby</em>
+                                    {% endif %}
+                                </td>
+                                <td>{{ work.cluster.name|default:"N/A" }}</td>
+                                <td>
+                                    <span class="badge-status badge-blocked">
+                                        {{ work.status }}
+                                    </span>
+                                </td>
+                                <td>{{ work.official.user.get_full_name }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-check-circle"></i>
+                    <h3>No Incomplete Works!</h3>
+                    <p>All works are being completed on time. Great job!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Tab: Employee Status -->
+        <div id="employees" class="tab-content">
+            <div class="content-card">
+                <h2 class="card-title">
+                    <i class="fas fa-users"></i>
+                    Employee Work Status
+                </h2>
+
+                <!-- Idle Employees -->
+                <h4 style="margin-top: 20px; color: #667eea;">
+                    <i class="fas fa-user-clock"></i> Idle Employees ({{ idle_employees_count }})
+                </h4>
+                <div class="info-box">
+                    <p>Employees who have NOT been assigned any work today.</p>
+                </div>
+
+                {% if idle_employees_count > 0 %}
+                <div style="overflow-x: auto; margin-bottom: 30px;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Cluster</th>
+                                <th>Department</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for emp in idle_employees %}
+                            <tr>
+                                <td><strong>#{{ emp.id }}</strong></td>
+                                <td>{{ emp.user.get_full_name }}</td>
+                                <td>{{ emp.assigned_cluster.name|default:"Not Assigned" }}</td>
+                                <td>{{ emp.department|default:"N/A" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p style="color: #11998e; margin-bottom: 30px;">✅ All employees have work assigned!</p>
+                {% endif %}
+
+                <!-- New Employees -->
+                <h4 style="margin-top: 20px; color: #667eea;">
+                    <i class="fas fa-user-plus"></i> New Employees ({{ new_employees_count }})
+                </h4>
+                <div class="info-box">
+                    <p>Employees who have NEVER been assigned any work (no work history in the system).</p>
+                </div>
+
+                {% if new_employees_count > 0 %}
+                <div style="overflow-x: auto; margin-bottom: 30px;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Cluster</th>
+                                <th>Department</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for emp in new_employees %}
+                            <tr>
+                                <td><strong>#{{ emp.id }}</strong></td>
+                                <td>{{ emp.user.get_full_name }}</td>
+                                <td>{{ emp.assigned_cluster.name|default:"Not Assigned" }}</td>
+                                <td>{{ emp.department|default:"N/A" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p style="color: #11998e; margin-bottom: 30px;">✅ All employees have work history!</p>
+                {% endif %}
+
+                <!-- On Leave -->
+                <h4 style="margin-top: 20px; color: #667eea;">
+                    <i class="fas fa-umbrella-beach"></i> On Leave Today ({{ leave_count }})
+                </h4>
+
+                {% if leave_count > 0 %}
+                <div style="overflow-x: auto; margin-bottom: 30px;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Leave Type</th>
+                                <th>Start Date</th>
+                                <th>End Date</th>
+                                <th>Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for leave in employees_on_leave %}
+                            <tr>
+                                <td>{{ leave.employee.user.get_full_name }}</td>
+                                <td><span class="badge-status badge-leave">{{ leave.leave_type }}</span></td>
+                                <td>{{ leave.start_date }}</td>
+                                <td>{{ leave.end_date }}</td>
+                                <td>{{ leave.reason }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p style="color: #11998e; margin-bottom: 30px;">✅ No employees on leave today!</p>
+                {% endif %}
+
+                <!-- Absent -->
+                <h4 style="margin-top: 20px; color: #667eea;">
+                    <i class="fas fa-user-times"></i> Marked Absent Today ({{ absent_count }})
+                </h4>
+
+                {% if absent_count > 0 %}
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for attendance in absent_employees %}
+                            <tr>
+                                <td>{{ attendance.employee.user.get_full_name }}</td>
+                                <td>{{ attendance.date }}</td>
+                                <td><span class="badge-status badge-absent">ABSENT</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p style="color: #11998e;">✅ No absences recorded today!</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Tab: Critical Alerts -->
+        <div id="alerts" class="tab-content">
+            <div class="content-card">
+                <h2 class="card-title">
+                    <i class="fas fa-bell"></i>
+                    Critical Alerts ({{ critical_alerts_count }})
+                </h2>
+
+                <div class="warning-box">
+                    <h4>⚠️ What This Means</h4>
+                    <p>
+                        These are works assigned to employees who are either <strong>on leave</strong> or marked <strong>absent</strong> today. 
+                        Since these employees cannot complete the work, these tasks will likely become "incomplete works" tomorrow 
+                        and get automatically archived. <strong>Action required: Reassign these works to available employees!</strong>
+                    </p>
+                </div>
+
+                {% if critical_alerts_count > 0 %}
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Work ID</th>
+                                <th>Employee</th>
+                                <th>Landmark</th>
+                                <th>Task Type</th>
+                                <th>Issue</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in problematic_works %}
+                            <tr>
+                                <td><strong>#{{ item.work.id }}</strong></td>
+                                <td>{{ item.work.employee.user.get_full_name }}</td>
+                                <td>
+                                    {% if item.work.landmark %}
+                                        {{ item.work.landmark.name }}
+                                    {% else %}
+                                        Standby
+                                    {% endif %}
+                                </td>
+                                <td>{{ item.work.task_type|title }}</td>
+                                <td>
+                                    {% if item.reason == 'On Leave' %}
+                                        <span class="badge-status badge-leave">ON LEAVE</span>
+                                    {% else %}
+                                        <span class="badge-status badge-absent">ABSENT</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="#" class="btn-action">
+                                        <i class="fas fa-exchange-alt"></i> Reassign
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-check-circle"></i>
+                    <h3>No Critical Alerts!</h3>
+                    <p>All works are assigned to available employees. System is running smoothly!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Tab: Classic Management (original functionality) -->
+        <div id="classic" class="tab-content">
+            <div class="content-card">
+                <h2 class="card-title">
+                    <i class="fas fa-cog"></i>
+                    Data Management
+                </h2>
+                <p>For adding/editing/deleting employees and works, please use the <a href="{% url 'admin_page' %}" class="btn-action">Classic Admin Panel</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab Switching
+        function openTab(tabName) {
+            const contents = document.querySelectorAll('.tab-content');
+            const buttons = document.querySelectorAll('.tab-btn');
+            
+            contents.forEach(content => content.classList.remove('active'));
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.closest('.tab-btn').classList.add('active');
+        }
+
+        // Auto-hide alerts
+        setTimeout(() => {
+            const alerts = document.querySelectorAll('.alert-banner');
+            alerts.forEach(alert => {
+                alert.style.transition = 'opacity 0.5s ease';
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 500);
+            });
+        }, 10000);
+    </script>
+</body>
+</html>

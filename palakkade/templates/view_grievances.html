@@ -1,0 +1,1136 @@
+{% load static %}
+{% comment %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Grievances - Official Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0f766e;
+            /* deep teal/green */
+            --accent: #f59e0b;
+            /* warm amber */
+            --muted: #0f1724;
+            /* dark slate */
+            --card-bg: rgba(255, 255, 255, 0.92);
+            --glass-border: rgba(15, 23, 36, 0.06);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f3f7f5 0%, #eef6ef 100%);
+            color: var(--muted);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(6px);
+            transition: all 0.28s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(16, 24, 40, 0.08);
+        }
+
+        #imgModal {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .back-btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(8px);
+            color: white;
+            padding: 0.5rem 1.2rem;
+            border-radius: 9999px;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background-color: rgba(255, 255, 255, 0.5);
+            color: var(--muted);
+        }
+
+        /* Resolve button style */
+        .resolve-btn {
+            background: var(--primary);
+            color: #fff;
+            padding: 0.35rem 0.9rem;
+            border-radius: 9999px;
+            display: inline-block;
+            transition: background .18s ease;
+            text-decoration: none;
+        }
+
+        .resolve-btn:hover {
+            background: color-mix(in srgb, var(--primary) 75%, black);
+        }
+
+        .resolved-label {
+            color: #15803d;
+            font-weight: 600;
+        }
+
+        /* Category button styles */
+        .cat-btn {
+            padding: .35rem .65rem;
+            border-radius: 9999px;
+            font-size: .9rem;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(2, 6, 23, 0.04);
+            border: 1px solid rgba(15, 23, 36, 0.06);
+            background: white;
+            color: var(--primary);
+            cursor: pointer
+        }
+
+        .cat-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        #categoryMessage {
+            color: #475569
+        }
+
+        /* Page-specific overrides to neutralize Tailwind color utilities on this template */
+        .glass-card .text-blue-900,
+        .glass-card .text-gray-800,
+        .glass-card .text-gray-600,
+        h2.text-gray-800,
+        p.text-gray-600 {
+            color: var(--muted) !important;
+        }
+
+        /* Ensure resolve button uses our primary color even if utilities exist */
+        a.resolve-btn,
+        .resolve-btn {
+            background: var(--primary) !important;
+            color: #fff !important;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col justify-center items-center">
+    <div class="max-w-5xl mx-auto py-12 px-4">
+        <h2 class="text-4xl font-bold mb-10 text-gray-800 text-center drop-shadow-lg">Citizen Grievances</h2>
+        <!-- THEME MARKER: remove after verification -->
+        <div style="text-align:center;margin-bottom:10px;">
+            <span
+                style="display:inline-block;background:var(--primary);color:#fff;padding:6px 10px;border-radius:999px;font-weight:700;font-size:0.9rem;box-shadow:0 4px 12px rgba(15,23,36,0.08);">Theme:
+                Teal v2</span>
+        </div>
+        <!-- Category selector (built from grievances on the client) -->
+        <div class="mb-6 text-center">
+            <div id="categoryBar" class="inline-flex flex-wrap gap-2"></div>
+            <p id="categoryMessage" class="mt-3 text-gray-600 text-lg hidden">No grievances submitted to this category
+                yet.</p>
+        </div>
+        {% if grievances %}
+        <div class="space-y-8" id="grievanceList">
+            {% for grievance in grievances %}
+            <div class="glass-card grievance-card rounded-2xl shadow-lg p-6 flex flex-col md:flex-row gap-6"
+                data-aos="fade-up" data-aos-duration="800" data-category="{{ grievance.category|escape }}">
+                <div class="flex-1 space-y-2 text-gray-800">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="font-semibold text-xl text-blue-900">{{ grievance.full_name }} - {{
+                            grievance.category }}</h3>
+                        {% if not grievance.is_resolved %}
+                        <a href="{% url 'resolve_grievance' grievance.id %}" class="resolve-btn">Mark Resolved</a>
+                        {% else %}
+                        <span class="resolved-label">Resolved</span>
+                        {% endif %}
+                    </div>
+                    <p><strong>Phone:</strong> {{ grievance.phone }}</p>
+                    <p><strong>Email:</strong> {{ grievance.email }}</p>
+                    <p><strong>Address / Ward:</strong> {{ grievance.address }}</p>
+                    <p><strong>Description:</strong> {{ grievance.description }}</p>
+                    <p><strong>Location:</strong> {{ grievance.location }}</p>
+                    <p><strong>Submitted At:</strong> {{ grievance.submitted_at|date:"d M Y H:i" }}</p>
+                </div>
+                <div class="flex flex-col gap-4 items-start">
+                    {% if grievance.image %}
+                    <img src="{{ grievance.image.url }}" alt="Grievance Image"
+                        class="max-w-[50px] max-h-[50px] rounded-xl shadow-lg cursor-pointer hover:scale-79 transition duration-300"
+                        onclick="openModal(this.src)">
+                    {% endif %}
+                    {% if grievance.video %}
+                    <video controls class="max-w-[200px] rounded-xl shadow-md hover:shadow-lg transition duration-300">
+                        <source src="{{ grievance.video.url }}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-gray-600 text-center text-lg">No grievances submitted yet.</p>
+        {% endif %}
+    </div>
+    <div id="imgModal" class="fixed inset-0 bg-black/80 flex flex-col items-center justify-center hidden z-50">
+        <img id="modalImg" src=""
+            class="max-h-[80vh] max-w-[80vw] rounded-xl shadow-2xl mb-6 transition-all duration-500 transform scale-95 hover:scale-100">
+        <button class="back-btn" onclick="closeModal()">Back</button>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+    <script>
+        // Build category bar and filtering (client-side)
+        document.addEventListener('DOMContentLoaded', function () {
+            const cards = Array.from(document.querySelectorAll('.grievance-card'));
+            const categoryBar = document.getElementById('categoryBar');
+            const message = document.getElementById('categoryMessage');
+
+            if (!categoryBar) return;
+
+            if (cards.length === 0) {
+                // no grievances rendered
+                message.textContent = 'No grievances submitted yet.';
+                message.classList.remove('hidden');
+                return;
+            }
+            cards.forEach(c => {
+                const raw = (c.dataset.category || '') || '';
+                // support multiple separators: comma, semicolon, pipe, slash
+                const parts = raw.split(/[;,|\/]+/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+                c._cats = parts.map(s => s.toLowerCase());
+                // preserve its original computed display so we can restore it
+                const comp = window.getComputedStyle(c).display;
+                c._origDisplay = comp && comp !== 'none' ? comp : 'block';
+            });
+
+            // Collect unique normalized categories (preserve insertion order) and map to display label
+            const seen = new Set();
+            const cats = [];
+            const labelMap = new Map();
+            cards.forEach(c => {
+                c._cats.forEach(cat => {
+                    if (!seen.has(cat)) {
+                        seen.add(cat);
+                        cats.push(cat);
+                        // store a human label from the first matching card's raw value (capitalization preserved)
+                        labelMap.set(cat, cat.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '));
+                    }
+                });
+            });
+
+            const allCats = ['All', ...cats.map(k => labelMap.get(k) || k)];
+
+            function makeBtn(text, isPrimary) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = text;
+                btn.className = 'cat-btn';
+                if (isPrimary) btn.classList.add('active');
+                return btn;
+            }
+            allCats.forEach((catLabel, idx) => {
+                const btn = makeBtn(catLabel, idx === 0);
+                btn.addEventListener('click', () => {
+                    Array.from(categoryBar.querySelectorAll('button')).forEach(b => {
+                        b.classList.remove('active');
+                    });
+                    btn.classList.add('active');
+                    filterByCategory(catLabel);
+                });
+                categoryBar.appendChild(btn);
+            });
+            function filterByCategory(label) {
+                const target = (label === 'All') ? 'all' : label.toLowerCase();
+                let visible = 0;
+                cards.forEach(c => {
+                    const matches = (target === 'all') || c._cats.includes(target);
+                    c.style.display = matches ? c._origDisplay : 'none';
+                    if (matches) visible++;
+                });
+                if (visible === 0) {
+                    message.textContent = 'No grievances submitted to this category yet.';
+                    message.classList.remove('hidden');
+                } else {
+                    message.classList.add('hidden');
+                }
+            }
+            // initial state: show All
+            filterByCategory('All');
+        });
+        AOS.init();
+        function openModal(src) {
+            const modal = document.getElementById('imgModal');
+            const modalImg = document.getElementById('modalImg');
+            modalImg.src = src;
+            modal.classList.remove('hidden');
+        }
+        function closeModal() {
+            document.getElementById('imgModal').classList.add('hidden');
+        }
+    </script>
+</body>
+
+</html> {% endcomment %}
+
+
+
+{% comment %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Categories of Grievances</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Tailwind (keeps your existing look) -->
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #dbeafe 0%, #f0fdf4 100%);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(10px);
+            transition: all 0.35s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.12);
+        }
+
+        .cat-card {
+            cursor: pointer;
+        }
+
+        .small-img {
+            max-width: 60px;
+            max-height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .resolved-badge {
+            background: #16a34a;
+            color: white;
+            padding: .25rem .5rem;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: .8rem;
+        }
+
+        .pending-badge {
+            background: #ef4444;
+            color: white;
+            padding: .25rem .5rem;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: .8rem;
+        }
+
+        #imgModal {
+            transition: opacity .2s ease;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col items-center py-10">
+
+    <div class="max-w-6xl w-full px-4">
+        <h1 class="text-4xl font-extrabold text-center text-gray-800 mb-8 drop-shadow-lg">Categories of Grievances</h1>
+
+        <!-- Category grid (built by JS from grievances data) -->
+        <div id="categoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-10">
+        </div>
+
+        <!-- Selected category title + list -->
+        <div id="categoryView" class="hidden">
+            <div class="flex items-center justify-between mb-6">
+                <h2 id="categoryTitle" class="text-2xl font-semibold text-gray-800"></h2>
+                <button onclick="showAllCategories()"
+                    class="bg-white border px-4 py-2 rounded-full shadow hover:shadow-md">Back to Categories</button>
+            </div>
+
+            <div id="grievancesList" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </div>
+
+        <!-- If no grievances -->
+        {% if not grievances %}
+        <p class="text-center text-gray-600 mt-12">No grievances submitted yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- Image modal -->
+    <div id="imgModal" class="fixed inset-0 bg-black/80 hidden z-50 items-center justify-center p-6">
+        <img id="modalImg" src="" class="max-h-[80vh] max-w-[90vw] rounded-lg shadow-2xl">
+        <button onclick="closeModal()"
+            class="absolute top-8 right-8 bg-white rounded-full px-4 py-2 shadow">Close</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+
+    <script>
+        /* -----------------------
+          Mapping: subcategory -> main category
+          (must match the options you use in the submit form)
+        ------------------------- */
+        const mainCategoryMap = {
+            "Waste Management": [
+                "Garbage Not Collected",
+                "Overflowing Bin",
+                "Illegal Dumping",
+                "Waste Burning / Air Pollution",
+                "No Door-to-Door Collection",
+                "Segregation Not Followed",
+                "Dead Animal Removal Needed",
+                "Market Area Cleanliness Issues",
+                "Public Event Waste Mishandling",
+                "Slaughterhouse / Meat Shop Waste Issue",
+                "Vehicle Issue",
+                "Public Event Waste Mishandling",
+                "Slaughterhouse / Meat Shop Waste Issue"
+            ],
+            "Water Supply": [
+                "No Water Supply",
+                "Water Leakage / Burst Pipeline",
+                "Contaminated Water Supply",
+                "Low Water Pressure",
+                "Illegal Water Connection",
+                "Pipe Leakage",
+                "Contamination in Water"
+            ],
+            "Public Lighting & Electricity (Municipal Roads)": [
+                "Street Light Not Working",
+                "Flickering Lights",
+                "Need New Street Light",
+                "Damaged Electric Pole",
+                "Exposed Wires"
+            ],
+            "Roads & Transportation": [
+                "Potholes / Damaged Roads",
+                "Footpath/Sidewalk Damaged",
+                "Road Blocked / Obstruction",
+                "Traffic Signage Issue",
+                "Vehicle Issue: Garbage Truck / Municipal Vehicle Problem",
+                "Broken Bus Shelters / Public Property",
+                "Pothole",
+                "Damaged Road",
+                "Blocked Road"
+            ],
+            "Clean & Green (Environment)": [
+                "Park Maintenance Issue",
+                "Overgrown Trees Blocking Roads",
+                "Tree Cutting Without Permission",
+                "Mosquito Breeding / Health Hazard",
+                "Tree Falling Risk"
+            ],
+            "Public Health & Sanitation": [
+                "Drainage Blockage / Overflow",
+                "Sewage Leakage / Manhole Issue",
+                "Public Toilet Dirty / Not Working",
+                "Stray Dogs / Animal Nuisance",
+                "Rodent / Pest Infestation",
+                "Dead Animal Removal",
+                "Public Toilet Issue",
+                "Sanitation Staff Misconduct"
+            ],
+            "Infrastructure & Buildings": [
+                "Municipal Building Damage",
+                "Poor Maintenance of Public Facilities",
+                "Municipal Building Repair Needed",
+                "Community Hall / Public Building Issues",
+                "Encroachment on Public Property"
+            ],
+            "Construction & Urban Planning": [
+                "Unauthorized Construction",
+                "Road Digging Left Unfinished",
+                "Poor Quality Work by Contractors",
+                "Road Digging Issues"
+            ],
+            "Safety & Emergency": [
+                "Fallen Trees / Poles",
+                "Flooding / Water Logging",
+                "Fire Hazard",
+                "Flooding Risk",
+                "Accident Spot Notice"
+            ],
+            "Administrative / Citizen Service": [
+                "Delay in Service Request",
+                "Staff Misbehavior",
+                "Corruption / Bribery",
+                "Property Tax / Documentation Issue",
+                "Delay in Services",
+                "Bribe or Misbehavior",
+                "Issues in Certificate Application"
+            ],
+            "Noise Pollution": [
+                "Loud Construction Noise",
+                "Industrial Noise",
+                "Public Loudspeaker Complaints",
+                "Loud Speaker Issues",
+                "Construction Noise"
+            ]
+        };
+
+        /* Emoji for each main category */
+        const categoryEmoji = {
+            "Waste Management": "♻️",
+            "Water Supply": "💧",
+            "Public Lighting & Electricity (Municipal Roads)": "💡",
+            "Roads & Transportation": "🚧",
+            "Clean & Green (Environment)": "🌳",
+            "Public Health & Sanitation": "🏥",
+            "Infrastructure & Buildings": "🏗️",
+            "Construction & Urban Planning": "🧱",
+            "Safety & Emergency": "🚨",
+            "Administrative / Citizen Service": "🏛️",
+            "Noise Pollution": "🔊"
+        };
+
+        /* -----------------------
+         Build the grievances array from the server-side queryset.
+         We render a JS array by iterating over `grievances` with Django tags.
+         Each object will include: id, full_name, phone, email, address, category (this is subcategory string),
+         description, location, image_url (if), video_url (if), submitted_at, is_resolved, resolve_url
+        ------------------------- */
+
+        const grievancesData = [
+            {% for g in grievances %}
+        {
+            id: { { g.id } },
+            full_name: { { g.full_name | escapejs | json_script: "" } },
+        }
+        {% empty %}
+        {% endfor %}
+];
+
+        // Note: The above quick attempt is only for ensuring the template syntax doesn't break on empty loops.
+        // We'll safely build the real array now using a more explicit approach:
+        <script>
+            const __grievances = [
+            {% for g in grievances %}
+            {
+                id: {{ g.id }},
+            full_name: "{{ g.full_name | escapejs }}",
+            phone: "{{ g.phone | default_if_none:''|escapejs }}",
+            email: "{{ g.email | default_if_none:''|escapejs }}",
+            address: "{{ g.address | escapejs }}",
+            category: "{{ g.category | default_if_none:''|escapejs }}",  /* this holds the subcategory string */
+            description: "{{ g.description | escapejs }}",
+            location: "{{ g.location | escapejs }}",
+            image: {% if g.image %} "{{ g.image.url | escapejs }}" {% else %} null {% endif %},
+            video: {% if g.video %} "{{ g.video.url | escapejs }}" {% else %} null {% endif %},
+            submitted_at: "{{ g.submitted_at | date:'d M Y H:i' }}",
+            is_resolved: {{ g.is_resolved | yesno:"true,false" }},
+            resolve_url: "{% url 'resolve_grievance' g.id %}"
+    }{% if not forloop.last %},{% endif %}
+            {% empty %}
+            {% endfor %}
+            ];
+    </script>
+
+    /* Helper: determine main category for a given subcategory string */
+    function findMainCategoryFor(subcat) {
+    if (!subcat) return "Other";
+    // Normalize
+    const s = subcat.toString().trim().toLowerCase();
+
+    for (const [main, subs] of Object.entries(mainCategoryMap)) {
+    for (let item of subs) {
+    if (!item) continue;
+    if (item.toString().trim().toLowerCase() === s) return main;
+    }
+    }
+    // If not found by exact match, try partial match heuristics
+    for (const [main, subs] of Object.entries(mainCategoryMap)) {
+    for (let item of subs) {
+    if (s.includes(item.toString().trim().toLowerCase())) return main;
+    }
+    }
+    return "Other";
+    }
+
+    /* Build list of present main categories (from complaints) with counts */
+    function buildCategorySummary() {
+    const map = new Map();
+    __grievances.forEach(g => {
+    const main = findMainCategoryFor(g.category);
+    const key = main;
+    if (!map.has(key)) map.set(key, { name: key, emoji: categoryEmoji[key] || "🔖", count: 0 });
+    map.get(key).count++;
+    });
+    return Array.from(map.values());
+    }
+
+    /* Render category cards */
+    function renderCategories() {
+    const target = document.getElementById('categoriesGrid');
+    target.innerHTML = '';
+    const cats = buildCategorySummary();
+
+    // If there are no mapped categories but there are grievances, show "Other"
+    if (cats.length === 0 && __grievances.length > 0) {
+    cats.push({ name: "Other", emoji: "🔖", count: __grievances.length });
+    }
+
+    cats.sort((a,b) => b.count - a.count); // larger first
+
+    cats.forEach(cat => {
+    const el = document.createElement('div');
+    el.className = "cat-card glass-card rounded-xl p-5 flex flex-col items-center justify-center text-center";
+    el.setAttribute('data-cat', cat.name);
+    el.setAttribute('data-aos','fade-up');
+    el.innerHTML = `
+    <div class="text-4xl mb-3">${cat.emoji}</div>
+    <div class="text-lg font-semibold text-gray-800">${cat.name}</div>
+    <div class="text-sm text-gray-500 mt-2">${cat.count} grievance${cat.count>1?'s':''}</div>
+    `;
+    el.addEventListener('click', () => showCategory(cat.name));
+    target.appendChild(el);
+    });
+    }
+
+    /* Show grievances for selected main category */
+    function showCategory(mainName) {
+    const list = document.getElementById('grievancesList');
+    const title = document.getElementById('categoryTitle');
+
+    title.innerText = `${mainName} — Grievances`;
+    list.innerHTML = '';
+
+    // find grievances where main category matches
+    const filtered = __grievances.filter(g => findMainCategoryFor(g.category) === mainName);
+
+    if (filtered.length === 0) {
+    list.innerHTML = `<div class="col-span-full text-center text-gray-600">No grievances in this category.</div>`;
+    } else {
+    filtered.forEach(g => {
+    const card = document.createElement('div');
+    card.className = "glass-card rounded-xl p-5 flex flex-col gap-3 shadow";
+    card.setAttribute('data-aos','fade-up');
+
+    const statusBadge = g.is_resolved ? `<span class="resolved-badge">Resolved</span>` : `<span
+        class="pending-badge">Pending</span>`;
+
+    const imgHtml = g.image ? `<img src="${g.image}" class="small-img cursor-pointer"
+        onclick="openModal('${g.image}')">` : '';
+
+    card.innerHTML = `
+    <div class="flex justify-between items-start gap-4">
+        <div>
+            <h3 class="text-lg font-semibold text-gray-800">${escapeHtml(g.full_name)} ${statusBadge}</h3>
+            <p class="text-sm text-gray-600 mt-1"><strong>Subcategory:</strong> ${escapeHtml(g.category)}</p>
+        </div>
+        <div class="text-right">
+            <p class="text-sm text-gray-600"><strong>Submitted:</strong><br>${escapeHtml(g.submitted_at)}</p>
+        </div>
+    </div>
+
+    <div class="flex items-start gap-4">
+        ${imgHtml}
+        <div class="flex-1">
+            <p class="text-sm"><strong>Phone:</strong> ${escapeHtml(g.phone)} ${g.email ? `<br><strong>Email:</strong>
+                ${escapeHtml(g.email)}` : ''}</p>
+            <p class="text-sm mt-2">${escapeHtml(g.description)}</p>
+            <p class="text-sm mt-2"><strong>Location:</strong> ${escapeHtml(g.location)}</p>
+        </div>
+    </div>
+
+    <div class="flex gap-3 mt-3">
+        <a href="${g.resolve_url}" class="bg-blue-600 text-white px-3 py-1 rounded-full text-sm hover:bg-blue-500">Mark
+            Resolved</a>
+        ${g.video ? `<a href="${g.video}" target="_blank" class="bg-gray-100 border px-3 py-1 rounded-full text-sm">View
+            Video</a>` : ''}
+    </div>
+    `;
+    list.appendChild(card);
+    });
+    }
+
+    // toggle views
+    document.getElementById('categoriesGrid').classList.add('hidden');
+    document.getElementById('categoryView').classList.remove('hidden');
+
+    AOS.refresh(); // ensure AOS triggers for new nodes
+    }
+
+    /* Helper: show all categories (back) */
+    function showAllCategories() {
+    document.getElementById('categoryView').classList.add('hidden');
+    document.getElementById('categoriesGrid').classList.remove('hidden');
+    }
+
+    /* Image modal handlers */
+    function openModal(src) {
+    const modal = document.getElementById('imgModal');
+    document.getElementById('modalImg').src = src;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    }
+
+    function closeModal() {
+    const modal = document.getElementById('imgModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    }
+
+    /* Basic escape function for safety in inserted HTML */
+    function escapeHtml(text) {
+    if (!text && text !== 0) return '';
+    return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;' ) .replace( />/g, '&gt;');
+    }
+
+    /* Initialize */
+    document.addEventListener('DOMContentLoaded', function() {
+    AOS.init({ duration: 600, once: true });
+    renderCategories();
+    });
+    </script>
+
+</body>
+
+</html> {% endcomment %}
+
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Categories of Grievances</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Tailwind -->
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #dbeafe 0%, #f0fdf4 100%);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(10px);
+            transition: all 0.35s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.12);
+        }
+
+        .cat-card {
+            cursor: pointer;
+        }
+
+        .small-img {
+            max-width: 60px;
+            max-height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .resolved-badge {
+            background: #16a34a;
+            color: white;
+            padding: .25rem .5rem;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: .8rem;
+        }
+
+        .pending-badge {
+            background: #ef4444;
+            color: white;
+            padding: .25rem .5rem;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: .8rem;
+        }
+
+        #imgModal {
+            transition: opacity .2s ease;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col items-center py-10">
+
+        <div class="flex items-center justify-between mb-8">
+            <a href="{% url 'health_inspector_dashboard' %}" class="bg-white border px-4 py-2 rounded-full shadow hover:shadow-md text-gray-700 transition duration-300">
+                <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+            </a>
+            <h1 class="text-4xl font-extrabold text-gray-800 drop-shadow-lg">Citizen Grievances Management</h1>
+            <div class="w-32"></div> <!-- Spacer for centering -->
+        </div>
+
+        <!-- Category grid (built by JS from grievances data) -->
+        <div id="categoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-10">
+        </div>
+
+        <!-- Selected category title + list -->
+        <div id="categoryView" class="hidden">
+            <div class="flex items-center justify-between mb-6">
+                <h2 id="categoryTitle" class="text-2xl font-semibold text-gray-800 border-l-4 border-blue-500 pl-4"></h2>
+                <button onclick="showAllCategories()"
+                    class="bg-white border px-4 py-2 rounded-full shadow hover:shadow-md hover:bg-gray-50 transition duration-300">
+                    <i class="fas fa-th-large mr-2"></i>Back to Categories
+                </button>
+            </div>
+            <div id="grievancesList" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </div>
+        <!-- If no grievances (server-side fallback) -->
+        {% if not grievances %}
+        <p class="text-center text-gray-600 mt-12">No grievances submitted yet.</p>
+        {% endif %}
+    </div>
+
+    <!-- Image modal -->
+    <div id="imgModal" class="fixed inset-0 bg-black/80 hidden z-50 items-center justify-center p-6">
+        <img id="modalImg" src="" class="max-h-[80vh] max-w-[90vw] rounded-lg shadow-2xl">
+        <button onclick="closeModal()"
+            class="absolute top-8 right-8 bg-white rounded-full px-4 py-2 shadow">Close</button>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+    <script>
+            /* -----------------------
+              Mapping: subcategory -> main category (keeps in sync with your form)
+            ------------------------- */
+            const mainCategoryMap = {
+                "Waste Management": [
+            "Garbage Not Collected",
+            "Overflowing Bin",
+            "Illegal Dumping",
+            "Waste Burning / Air Pollution",
+            "No Door-to-Door Collection",
+            "Segregation Not Followed",
+            "Dead Animal Removal Needed",
+            "Market Area Cleanliness Issues",
+            "Public Event Waste Mishandling",
+            "Slaughterhouse / Meat Shop Waste Issue",
+            "Vehicle Issue"
+            ],
+            "Water Supply": [
+            "No Water Supply",
+            "Water Leakage / Burst Pipeline",
+            "Contaminated Water Supply",
+            "Low Water Pressure",
+            "Illegal Water Connection",
+            "Pipe Leakage",
+            "Contamination in Water"
+            ],
+            "Public Lighting & Electricity (Municipal Roads)": [
+            "Street Light Not Working",
+            "Flickering Lights",
+            "Need New Street Light",
+            "Damaged Electric Pole",
+            "Exposed Wires"
+            ],
+            "Roads & Transportation": [
+            "Potholes / Damaged Roads",
+            "Footpath/Sidewalk Damaged",
+            "Road Blocked / Obstruction",
+            "Traffic Signage Issue",
+            "Vehicle Issue: Garbage Truck / Municipal Vehicle Problem",
+            "Broken Bus Shelters / Public Property",
+            "Pothole",
+            "Damaged Road",
+            "Blocked Road"
+            ],
+            "Clean & Green (Environment)": [
+            "Park Maintenance Issue",
+            "Overgrown Trees Blocking Roads",
+            "Tree Cutting Without Permission",
+            "Mosquito Breeding / Health Hazard",
+            "Tree Falling Risk"
+            ],
+            "Public Health & Sanitation": [
+            "Drainage Blockage / Overflow",
+            "Sewage Leakage / Manhole Issue",
+            "Public Toilet Dirty / Not Working",
+            "Stray Dogs / Animal Nuisance",
+            "Rodent / Pest Infestation",
+            "Dead Animal Removal",
+            "Public Toilet Issue",
+            "Sanitation Staff Misconduct"
+            ],
+            "Infrastructure & Buildings": [
+            "Municipal Building Damage",
+            "Poor Maintenance of Public Facilities",
+            "Municipal Building Repair Needed",
+            "Community Hall / Public Building Issues",
+            "Encroachment on Public Property"
+            ],
+            "Construction & Urban Planning": [
+            "Unauthorized Construction",
+            "Road Digging Left Unfinished",
+            "Poor Quality Work by Contractors",
+            "Road Digging Issues"
+            ],
+            "Safety & Emergency": [
+            "Fallen Trees / Poles",
+            "Flooding / Water Logging",
+            "Fire Hazard",
+            "Flooding Risk",
+            "Accident Spot Notice"
+            ],
+            "Administrative / Citizen Service": [
+            "Delay in Service Request",
+            "Staff Misbehavior",
+            "Corruption / Bribery",
+            "Property Tax / Documentation Issue",
+            "Delay in Services",
+            "Bribe or Misbehavior",
+            "Issues in Certificate Application"
+            ],
+            "Noise Pollution": [
+            "Loud Construction Noise",
+            "Industrial Noise",
+            "Public Loudspeaker Complaints",
+            "Loud Speaker Issues",
+            "Construction Noise"
+            ]
+};
+
+            /* Emoji for each main category */
+            const categoryEmoji = {
+                "Waste Management": "♻️",
+            "Water Supply": "💧",
+            "Public Lighting & Electricity (Municipal Roads)": "💡",
+            "Roads & Transportation": "🚧",
+            "Clean & Green (Environment)": "🌳",
+            "Public Health & Sanitation": "🏥",
+            "Infrastructure & Buildings": "🏗️",
+            "Construction & Urban Planning": "🧱",
+            "Safety & Emergency": "🚨",
+            "Administrative / Citizen Service": "🏛️",
+            "Noise Pollution": "🔊"
+};
+
+            /* -----------------------
+              Build __grievances JS array from Django queryset safely
+            ------------------------- */
+            const __grievances = [
+            {% for g in grievances %}
+            {
+                id: {{ g.id }},
+                complaint_id: "{{ g.complaint_id|default:'' }}",
+                full_name: "{{ g.full_name|default:'Public User'|escapejs }}",
+                phone: "{{ g.phone|default_if_none:''|escapejs }}",
+                email: "{{ g.email|default_if_none:''|escapejs }}",
+                address: "{{ g.address|escapejs }}",
+                ward_number: "{{ g.ward_number|default:'' }}",
+                category: "{{ g.category|default_if_none:'Other'|escapejs }}",
+                description: "{{ g.description|escapejs }}",
+                location: "{{ g.location|default:''|escapejs }}",
+                image: {% if g.image %}"{{ g.image.url | escapejs }}"{% else %}null{% endif %},
+                video: {% if g.video %}"{{ g.video.url | escapejs }}"{% else %}null{% endif %},
+                submitted_at: "{{ g.submitted_at|date:'d M Y H:i' }}",
+                is_resolved: {{ g.is_resolved|yesno:"true,false" }},
+                resolve_url: "{% url 'resolve_grievance' g.id %}"
+            }{% if not forloop.last %},{% endif %}
+            {% empty %}
+            {% endfor %}
+            ];
+
+            /* Helper: determine main category for a given subcategory string */
+            function findMainCategoryFor(subcat) {
+    if (!subcat) return "Other";
+            const s = subcat.toString().trim().toLowerCase();
+
+            for (const [main, subs] of Object.entries(mainCategoryMap)) {
+        for (let item of subs) {
+            if (!item) continue;
+            if (item.toString().trim().toLowerCase() === s) return main;
+        }
+    }
+            // fallback: partial match
+            for (const [main, subs] of Object.entries(mainCategoryMap)) {
+        for (let item of subs) {
+            if (!item) continue;
+            if (s.includes(item.toString().trim().toLowerCase())) return main;
+        }
+    }
+            return "Other";
+}
+
+            /* Build list of present main categories (from complaints) with counts */
+            function buildCategorySummary() {
+    const map = new Map();
+    __grievances.forEach(g => {
+        const main = findMainCategoryFor(g.category);
+            const key = main;
+            if (!map.has(key)) map.set(key, {name: key, emoji: categoryEmoji[key] || "🔖", count: 0 });
+            map.get(key).count++;
+    });
+            return Array.from(map.values());
+}
+
+            /* Render category cards */
+            function renderCategories() {
+    const target = document.getElementById('categoriesGrid');
+            target.innerHTML = '';
+            const cats = buildCategorySummary();
+
+    if (cats.length === 0 && __grievances.length > 0) {
+                cats.push({ name: "Other", emoji: "🔖", count: __grievances.length });
+    }
+    cats.sort((a,b) => b.count - a.count); // larger first
+    cats.forEach(cat => {
+        const el = document.createElement('div');
+            el.className = "cat-card glass-card rounded-xl p-5 flex flex-col items-center justify-center text-center";
+            el.setAttribute('data-cat', cat.name);
+            el.setAttribute('data-aos','fade-up');
+            el.innerHTML = `
+            <div class="text-4xl mb-3">${cat.emoji}</div>
+            <div class="text-lg font-semibold text-gray-800">${cat.name}</div>
+            <div class="text-sm text-gray-500 mt-2">${cat.count} grievance${cat.count > 1 ? 's' : ''}</div>
+            `;
+        el.addEventListener('click', () => showCategory(cat.name));
+            target.appendChild(el);
+    });
+}
+            /* Show grievances for selected main category */
+            function showCategory(mainName) {
+    const list = document.getElementById('grievancesList');
+            const title = document.getElementById('categoryTitle');
+
+            title.innerText = `${mainName} — Grievances`;
+            list.innerHTML = '';
+
+    const filtered = __grievances.filter(g => findMainCategoryFor(g.category) === mainName);
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="col-span-full text-center text-gray-600">No grievances in this category.</div>`;
+    } else {
+                filtered.forEach(g => {
+                    const card = document.createElement('div');
+                    card.className = "glass-card rounded-xl p-5 flex flex-col gap-3 shadow";
+                    card.setAttribute('data-aos', 'fade-up');
+
+                    const statusBadge = g.is_resolved ? `<span class="resolved-badge">Resolved</span>` : `<span class="pending-badge">Pending</span>`;
+
+                    const imgHtml = g.image ? `<img src="${g.image}" class="small-img cursor-pointer" onclick="openModal('${g.image}')">` : '';
+
+                    card.innerHTML = `
+                <div class="flex justify-between items-start gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-[10px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded uppercase tracking-wider">${g.complaint_id || 'ID-PENDING'}</span>
+                            ${statusBadge}
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-800">${escapeHtml(g.full_name)}</h3>
+                        <p class="text-xs text-blue-600 font-semibold mb-1">${escapeHtml(g.category)}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[10px] font-bold text-gray-400 uppercase">Submitted</p>
+                        <p class="text-xs font-semibold text-gray-600">${escapeHtml(g.submitted_at)}</p>
+                    </div>
+                </div>
+
+                <div class="flex items-start gap-4 mt-2">
+                    ${imgHtml}
+                    <div class="flex-1 space-y-2">
+                        <div class="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                            <p class="text-sm text-gray-700 leading-relaxed">${escapeHtml(g.description)}</p>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4 text-xs">
+                             <div class="flex items-center gap-2 text-gray-600">
+                                <i class="fas fa-phone-alt opacity-50"></i>
+                                <span>${escapeHtml(g.phone)}</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-gray-600">
+                                <i class="fas fa-map-marker-alt opacity-50"></i>
+                                <span>Ward: ${g.ward_number || 'N/A'}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 text-xs text-gray-500 italic">
+                            <i class="fas fa-map-pin opacity-50"></i>
+                            <span>${escapeHtml(g.address || g.location)}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 mt-4 pt-3 border-t border-gray-100">
+                    ${!g.is_resolved ? `
+                    <a href="${g.resolve_url}" class="flex-1 text-center bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg shadow-blue-200 hover:bg-blue-700 transition duration-300">
+                        <i class="fas fa-check-circle mr-2"></i>Mark as Resolved
+                    </a>` : ''}
+                    ${g.video ? `
+                    <a href="${g.video}" target="_blank" class="px-4 py-2 rounded-lg border border-gray-200 text-gray-600 text-sm font-bold hover:bg-gray-50 transition duration-300">
+                        <i class="fas fa-video mr-2"></i>Video
+                    </a>` : ''}
+                </div>
+            `;
+                    list.appendChild(card);
+                });
+    }
+            document.getElementById('categoriesGrid').classList.add('hidden');
+            document.getElementById('categoryView').classList.remove('hidden');
+
+            AOS.refresh();
+}
+            /* Helper: show all categories (back) */
+            function showAllCategories() {
+                document.getElementById('categoryView').classList.add('hidden');
+            document.getElementById('categoriesGrid').classList.remove('hidden');
+}
+
+            /* Image modal handlers */
+            function openModal(src) {
+    const modal = document.getElementById('imgModal');
+            document.getElementById('modalImg').src = src;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+}
+            function closeModal() {
+    const modal = document.getElementById('imgModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+}
+            /* Basic escape function for safety in inserted HTML */
+            function escapeHtml(text) {
+    if (!text && text !== 0) return '';
+            return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;')
+            .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+}
+        /* Initialize */
+        document.addEventListener('DOMContentLoaded', function () {
+            AOS.init({ duration: 600, once: true });
+            renderCategories();
+        });
+    </script>
+</body>
+
+</html>

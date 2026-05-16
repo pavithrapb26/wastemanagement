@@ -1,0 +1,162 @@
+
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Waste Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+            /* dark overlay + background image */
+            background: linear-gradient(rgba(3,37,32,0.45), rgba(3,37,32,0.45)), url("{% static 'images/messages/blue.jpg' %}") no-repeat center center fixed;
+            background-size: cover;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-container {
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            max-width: 420px;
+            width: 92%;
+            margin: 0 auto;
+            padding: 36px 36px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 10px 30px rgba(2, 40, 32, 0.55);
+        }
+
+        h2 {
+            text-align: center;
+            color: #ffffff;
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-weight: bold;
+            color: #2b8571;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            margin-bottom: 20px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #43a047, #66bb6a);
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 100, 0, 0.4);
+            transition: all 0.3s ease-in-out;
+        }
+
+        button:hover {
+            background: linear-gradient(135deg, #2e7d32, #81c784);
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 100, 0, 0.6);
+        }
+
+        .error {
+            color: red;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        /* Floating leaves */
+        .leaf, .butterfly {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            opacity: 0.7;
+            animation: floatLeaf 15s linear infinite;
+        }
+
+        .leaf {
+            background-image:url("{% static 'images/leafgg.jpeg' %}");
+        }
+
+        .butterfly {
+            background-image:url("{% static 'images/butterfly.png' %}");
+            width:50px;
+            height:50px;
+        }
+
+        @keyframes floatLeaf {
+            0% {
+                transform: translateY(-100px) rotate(0deg);
+                opacity: 0.6;
+            }
+            50% {
+                transform: translateY(50vh) rotate(180deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(110vh) rotate(360deg);
+                opacity: 0.3;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Floating leaves and butterflies -->
+    {% comment %} <div class="leaf" style="left: 5%; animation-delay:0s;"></div>
+    <div class="leaf" style="left: 15%; animation-delay:2s;"></div>
+    <div class="leaf" style="left: 25%; animation-delay:4s;"></div>
+    <div class="leaf" style="left: 45%; animation-delay:6s;"></div>
+    <div class="leaf" style="left: 65%; animation-delay:8s;"></div>
+    <div class="leaf" style="left: 75%; animation-delay:10s;"></div>
+    <div class="leaf" style="left: 90%; animation-delay:12s;"></div>
+
+    <div class="butterfly" style="left: 20%;animation-delay:3s;"></div>
+    <div class="butterfly" style="left: 60%;animation-delay:5s;"></div> {% endcomment %}
+
+    <!-- Login Form -->
+    <div class="login-container">
+        <h2>Login</h2>
+        <form method="POST" action="{% url 'login' %}">
+            {% csrf_token %}
+            <label>User Type:</label>
+            <select name="user_type" required>
+                <option value="">-- Select User Type --</option>
+                <option value="admin">Admin</option>
+                <option value="official">Official</option>
+                <option value="employee">Employee</option>
+            </select>
+
+            <label>Username:</label>
+            <input type="text" name="username" required>
+
+            <label>Password:</label>
+            <input type="password" name="password" required>
+
+            <button type="submit">Login</button>
+        </form>
+
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+    </div>
+</body>
+</html>

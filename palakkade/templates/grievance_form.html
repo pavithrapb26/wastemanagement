@@ -1,0 +1,300 @@
+{% load static %}
+{% comment %} <div class="max-w-3xl mx-auto bg-white p-6 rounded-2xl shadow-lg mt-8">
+    <h2 class="text-2xl font-bold text-primary mb-6">Submit a Grievance</h2>
+    <form action="{% url 'submit_grievance' %}" method="POST" enctype="multipart/form-data" class="space-y-5">
+        {% csrf_token %}
+
+        <!-- Personal Details -->
+        <div>
+            <label class="block font-semibold mb-1">Full Name *</label>
+            <input type="text" name="full_name" required
+                class="w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+
+        <div>
+            <label class="block font-semibold mb-1">Contact Number *</label>
+            <input type="tel" name="phone" required pattern="[0-9]{10}"
+                class="w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+
+        <div>
+            <label class="block font-semibold mb-1">Email Address</label>
+            <input type="email" name="email"
+                class="w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+
+        <div>
+            <label class="block font-semibold mb-1">Address / Ward No. *</label>
+            <input type="text" name="address" required
+                class="w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+        <!-- Grievance Category -->
+        <div>
+            <label class="block font-semibold mb-1">Grievance Category *</label>
+
+            <!-- Main Category Dropdown -->
+            <select id="mainCategory" required
+                class="w-full border rounded-lg p-2 mb-3 focus:outline-none focus:ring-2 focus:ring-primary">
+                <option value="">Select Main Category</option>
+                <option value="waste">Waste Management</option>
+                <option value="water">Water Supply</option>
+                <option value="lighting">Public Lighting & Electricity</option>
+                <option value="roads">Roads & Transportation</option>
+                <option value="environment">Clean & Green (Environment)</option>
+                <option value="sanitation">Public Health & Sanitation</option>
+                <option value="noise">Noise Pollution</option>
+                <option value="other">Other</option>
+            </select>
+
+            <!-- Subcategory Dropdown Auto-Updated -->
+            <select id="subCategory" name="category" required
+                class="w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-primary">
+                <option value="">Select Subcategory</option>
+            </select>
+        </div>
+
+        <script>
+            const subcategories = {
+                waste: [
+                    "Garbage Not Collected",
+                    "Overflowing Public Bins",
+                    "Illegal Dumping of Waste",
+                    "Waste Burning / Air Pollution",
+                    "No Door-to-Door Collection",
+                    "Segregation Not Followed",
+                    "Dead Animal Removal Needed",
+                    "Market Area Cleanliness Issues",
+                    "Public Event Waste Mishandling",
+                    "Slaughterhouse / Meat Shop Waste Issue"
+                ],
+                water: [
+                    "No Water Supply",
+                    "Water Leakage / Burst Pipeline",
+                    "Contaminated Water Supply",
+                    "Low Water Pressure",
+                    "Illegal Water Connection"
+                ],
+                lighting: [
+                    "Street Light Not Working",
+                    "Flickering Lights",
+                    "Need New Street Light",
+                    "Exposed Electrical Wires"
+                ],
+                roads: [
+                    "Potholes / Damaged Roads",
+                    "Footpath/Sidewalk Damaged",
+                    "Road Blocked / Obstruction",
+                    "Traffic Signage Issue",
+                    "Vehicle Issue: Garbage Truck / Municipal Vehicle Problem",
+                    "Broken Bus Shelters / Public Property"
+                ],
+                environment: [
+                    "Park Maintenance Issue",
+                    "Overgrown Trees Blocking Roads",
+                    "Tree Cutting Without Permission",
+                    "Mosquito Breeding / Health Hazard"
+                ],
+                sanitation: [
+                    "Drainage Blockage / Overflow",
+                    "Sewage Leakage / Manhole Issue",
+                    "Public Toilet Dirty / Not Working",
+                    "Stray Dogs / Animal Nuisance",
+                    "Rodent / Pest Infestation"
+                ],
+
+                noise: [
+                    "Loud Construction Noise",
+                    "Industrial Noise",
+                    "Public Loudspeaker Complaints"
+                ],
+                other: [
+                    "Other"
+                ]
+            };
+
+            document.getElementById("mainCategory").addEventListener("change", function () {
+                const selected = this.value;
+                const subSelect = document.getElementById("subCategory");
+
+                subSelect.innerHTML = '<option value="">Select Subcategory</option>';
+
+                if (subcategories[selected]) {
+                    subcategories[selected].forEach(sub => {
+                        let opt = document.createElement("option");
+                        opt.value = sub;
+                        opt.textContent = sub;
+                        subSelect.appendChild(opt);
+                    });
+                }
+            });
+        </script>
+        <div>
+            <label class="block font-semibold mb-1">Description *</label>
+            <textarea name="description" rows="4" required
+                class="w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
+        </div>
+
+        <div>
+            <label class="block font-semibold mb-1">Location of Issue *</label>
+            <input type="text" name="location" placeholder="Enter location or use GPS" required
+                class="w-full border rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-primary">
+        </div>
+
+        <!-- Media Upload -->
+        <div>
+            <label class="block font-semibold mb-1">Upload Image (optional)</label>
+            <input type="file" name="image" accept="image/*" class="w-full">
+        </div>
+
+        <div>
+            <label class="block font-semibold mb-1">Upload Video (optional)</label>
+            <input type="file" name="video" accept="video/*" class="w-full">
+        </div>
+
+        <!-- Consent -->
+        <div class="flex items-center gap-2">
+            <input type="checkbox" name="consent" required>
+            <span class="text-sm">I confirm the above information is true to my knowledge</span>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" class="bg-primary text-white px-6 py-2 rounded-full hover:bg-secondary transition">
+            Submit Grievance
+        </button>
+    </form>
+</div> {% endcomment %}
+
+
+
+<div class="min-h-screen bg-gray-100 flex items-center justify-center py-10 px-4">
+
+    <div class="w-full max-w-4xl bg-white shadow-2xl rounded-2xl overflow-hidden border border-gray-200">
+
+        <!-- Header -->
+        <div class="bg-[#004d40] text-white p-6 text-center">
+            <h1 class="text-3xl font-bold tracking-wide">Public Grievance Submission</h1>
+            <p class="text-sm opacity-90 mt-1">Palakkad Municipality • Help us serve you better</p>
+        </div>
+
+        <!-- Form Container -->
+        <div class="p-8 space-y-8">
+
+            <form action="{% url 'submit_grievance' %}" method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <!-- Section 1: Personal Details -->
+                <div class="pb-5 border-b border-gray-300">
+                    <h2 class="font-semibold text-lg text-gray-700 mb-4">👤 Your Details</h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="text-gray-700 font-medium">Full Name *</label>
+                            <input type="text" name="full_name" required class="input-field">
+                        </div>
+
+                        <div>
+                            <label class="text-gray-700 font-medium">Contact Number *</label>
+                            <input type="tel" name="phone" pattern="[0-9]{10}" required class="input-field">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+                        <div>
+                            <label class="text-gray-700 font-medium">Email (Optional)</label>
+                            <input type="email" name="email" class="input-field">
+                        </div>
+
+                        <div>
+                            <label class="text-gray-700 font-medium">Address / Ward No. *</label>
+                            <input type="text" name="address" required class="input-field">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Grievance Details -->
+                <div class="pb-5 border-b border-gray-300">
+                    <h2 class="font-semibold text-lg text-gray-700 mb-4">📌 Issue Details</h2>
+
+                    <label class="font-medium text-gray-700">Grievance Category *</label>
+                    <select id="mainCategory" class="input-field mb-4">
+                        <option value="">Select Main Category</option>
+                        <option value="waste">Waste Management</option>
+                        <option value="water">Water Supply</option>
+                        <option value="lighting">Public Lighting & Electricity</option>
+                        <option value="roads">Roads & Transportation</option>
+                        <option value="environment">Clean & Green (Environment)</option>
+                        <option value="sanitation">Public Health & Sanitation</option>
+                        <option value="noise">Noise Pollution</option>
+                        <option value="other">Other</option>
+                    </select>
+                    <select id="subCategory" name="category" required class="input-field">
+                        <option value="">Select Subcategory</option>
+                    </select>
+                    <div class="mt-5">
+                        <label class="text-gray-700 font-medium">Description *</label>
+                        <textarea name="description" rows="4" required class="input-field"></textarea>
+                    </div>
+                    <div class="mt-5">
+                        <label class="text-gray-700 font-medium">Location *</label>
+                        <input type="text" name="location" required class="input-field"
+                            placeholder="Enter location or enable GPS">
+                    </div>
+                </div>
+                <!-- Section 3: Upload Proof -->
+                <div class="pb-5 border-b border-gray-300">
+                    <h2 class="font-semibold text-lg text-gray-700 mb-4">📎 Upload Proof (Optional)</h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="font-medium">Upload Image</label>
+                            <input type="file" name="image" accept="image/*" class="input-file">
+                        </div>
+
+                        <div>
+                            <label class="font-medium">Upload Video</label>
+                            <input type="file" name="video" accept="video/*" class="input-file">
+                        </div>
+                    </div>
+                </div>
+                <!-- Consent -->
+                <div class="flex items-center gap-3">
+                    <input type="checkbox" name="consent" required>
+                    <span class="text-sm text-gray-700">I confirm all information given is true.</span>
+                </div>
+                <!-- Submit Button -->
+                <div class="text-center mt-6">
+                    <button type="submit"
+                        class="bg-[#004d40] text-white px-8 py-3 rounded-full text-lg font-semibold hover:bg-[#00796b] transition-all">
+                        Submit Grievance ✅
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- Subcategory Script -->
+<script>
+    const subcategories = {
+        waste: ["Garbage Not Collected", "Overflowing Public Bins", "Illegal Dumping of Waste", "Waste Burning / Air Pollution", "No Door-to-Door Collection", "Segregation Not Followed", "Dead Animal Removal Needed", "Market Area Cleanliness Issues", "Public Event Waste Mishandling", "Slaughterhouse / Meat Shop Waste Issue"],
+        water: ["No Water Supply", "Water Leakage / Burst Pipeline", "Contaminated Water Supply", "Low Water Pressure", "Illegal Water Connection"],
+        lighting: ["Street Light Not Working", "Flickering Lights", "Need New Street Light", "Exposed Electrical Wires"],
+        roads: ["Potholes / Damaged Roads", "Footpath/Sidewalk Damaged", "Road Blocked / Obstruction", "Traffic Signage Issue", "Vehicle Issue: Garbage Truck / Municipal Vehicle Problem", "Broken Bus Shelters / Public Property"],
+        environment: ["Park Maintenance Issue", "Overgrown Trees Blocking Roads", "Tree Cutting Without Permission", "Mosquito Breeding / Health Hazard"],
+        sanitation: ["Drainage Blockage / Overflow", "Sewage Leakage / Manhole Issue", "Public Toilet Dirty / Not Working", "Stray Dogs / Animal Nuisance", "Rodent / Pest Infestation"],
+        noise: ["Loud Construction Noise", "Industrial Noise", "Public Loudspeaker Complaints"],
+        other: ["Other"]
+    };
+    document.getElementById("mainCategory").addEventListener("change", function () {
+        const selected = this.value;
+        const subSelect = document.getElementById("subCategory");
+        subSelect.innerHTML = '<option value="">Select Subcategory</option>';
+        if (subcategories[selected]) {
+            subcategories[selected].forEach(sub => {
+                let opt = document.createElement("option");
+                opt.value = sub;
+                opt.textContent = sub;
+                subSelect.appendChild(opt);
+            });
+        }
+    });
+</script>

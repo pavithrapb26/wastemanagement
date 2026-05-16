@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<style>
+    body {
+        background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
+    }
+
+    h3 {
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .message-card {
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        transition: 0.3s ease;
+    }
+
+    .message-card:hover {
+        transform: translateY(-3px);
+    }
+
+    .message-header {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+
+    .message-body {
+        font-size: 15px;
+        color: #34495e;
+        line-height: 1.6;
+    }
+
+    .message-image {
+        max-width: 250px;
+        max-height: 200px;
+        object-fit: cover;
+        border-radius: 10px;
+        margin-top: 12px;
+        border: 1px solid #ccc;
+    }
+
+    .timestamp {
+        font-size: 13px;
+        color: #888;
+        margin-top: 10px;
+    }
+
+    .no-messages {
+        color: #f8f9fa;
+        font-style: italic;
+        text-align: center;
+        padding: 40px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        margin-top: 30px;
+    }
+</style>
+
+<div class="container mt-5">
+    <h3>📩 Your Messages</h3>
+    <div class="mt-4">
+        {% for msg in messages %}
+            <div class="message-card mb-4">
+                <div class="message-header">From: {{ msg.sender.get_full_name }}</div>
+                <div class="message-body">{{ msg.message }}</div>
+                {% if msg.image %}
+                    <img src="{{ msg.image.url }}" alt="Attached Image" class="message-image">
+                {% endif %}
+                <div class="timestamp">Sent at: {{ msg.sent_at|date:"F j, Y, g:i A" }}</div>
+            </div>
+        {% empty %}
+            <div class="no-messages">No messages received yet.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+
+
+{% comment %} {% extends "base.html" %} 
+{% load static %}
+{% block content %}
+<div class="container mt-5">
+    <h3>📩 Your Messages</h3>
+    {% for msg in messages %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <p><strong>From:</strong> {{ msg.sender.get_full_name }}</p>
+                <p><strong>Message:</strong> {{ msg.message }}</p>
+                {% if msg.image %}
+                    <img src="{{ msg.image.url }}" alt="Attached Image" class="img-fluid mt-2">
+                {% endif %}
+                <p class="text-muted">Sent at: {{ msg.sent_at }}</p>
+            </div>
+        </div>
+    {% empty %}
+        <p>No messages received yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}  {% endcomment %}
